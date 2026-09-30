@@ -2,10 +2,13 @@ import { NextRequest,NextResponse } from 'next/server';
 import { env } from 'cloudflare:workers';
 import { fresh,publicGame,act, type Game } from '@/lib/game';
 export const runtime='edge';
+export const dynamic='force-dynamic';
+const json=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store, max-age=0'}});
+function view(game:Game,token:string,revision:number){const result=publicGame(game,token);return {...result,revision,isMyTurn:game.started&&!game.finished&&game.players[game.turn]?.id===result.me};}
 const db=()=>{if(!env.DB)throw Error('Datenbank nicht verfügbar');return env.DB};
-const error=(message:string,status=400)=>NextResponse.json({error:message},{status});
+const error=(message:string,status=400)=>json({error:message},status);
 async function row(pin:string){return db().prepare('SELECT state, revision FROM games WHERE pin = ?').bind(pin).first<{state:string;revision:number}>()}
-export async function GET(req:NextRequest){try{const pin=req.nextUrl.searchParams.get('pin')||'',token=req.nextUrl.searchParams.get('token')||'';const found=await row(pin);if(!found)return error('Spiel nicht gefunden',404);return NextResponse.json(publicGame(JSON.parse(found.state),token));}catch(e){return error(e instanceof Error?e.message:'Fehler')}}
+export async function GET(req:NextRequest){try{const pin=req.nextUrl.searchParams.get('pin')||'',token=req.nextUrl.searchParams.get('token')||'';const found=await row(pin);if(!found)return error('Spiel nicht gefunden',404);return json(view(JSON.parse(found.state),token,found.revision));}catch(e){return error(e instanceof Error?e.message:'Fehler')}}
 export async function POST(req:NextRequest){
   try{
     const body=await req.json() as Record<string,unknown>,type=String(body.type||'');
@@ -15,7 +18,7 @@ export async function POST(req:NextRequest){
       const deck=Number(body.deck);if(!Number.isInteger(deck)||deck<6||deck>500)return error('Stapelgrösse 6 bis 500');
       for(let attempt=0;attempt<10;attempt++){
         const generated=String(Math.floor(100000+Math.random()*900000)),secret=crypto.randomUUID(),game=fresh(generated,name,secret,deck);
-        try{await db().prepare('INSERT INTO games (pin,state,revision,updated_at) VALUES (?,?,0,?)').bind(generated,JSON.stringify(game),Date.now()).run();return NextResponse.json({game:publicGame(game,secret),token:secret});}catch{continue}
+        try{await db().prepare('INSERT INTO games (pin,state,revision,updated_at) VALUES (?,?,0,?)').bind(generated,JSON.stringify(game),Date.now()).run();return json({game:view(game,secret,0),token:secret});}catch{continue}
       }return error('PIN konnte nicht erstellt werden',503);
     }
     if(!/^\d{6}$/.test(pin))return error('Sechsstellige PIN eingeben');
@@ -23,14 +26,14 @@ export async function POST(req:NextRequest){
       const found=await row(pin);if(!found)return error('Spiel nicht gefunden',404);
       const game=JSON.parse(found.state) as Game;let secret=token;
       if(type==='join'){
-        if(game.started) return error('Spiel läuft bereits');if(!name)return error('Name eingeben');if(game.players.length>=12)return error('Lobby ist voll');
+        if(game.started) return error('Spiel läuft bereits');if(!name)return error('Name eingeben');if(game.players.some(p=>p.name.toLocaleLowerCase('de-CH')===name.toLocaleLowerCase('de-CH')))return error('Dieser Spielername ist bereits vergeben');if(game.players.length>=12)return error('Lobby ist voll');
         secret=crypto.randomUUID();game.players.push({id:crypto.randomUUID(),token:secret,name,cash:700,holdings:[0,0,0,0,0,0],drawn:false,hand:[],trades:[]});game.log.unshift({text:`${name} ist beigetreten`,time:Date.now()});
       } else {
-        if(type==='tick'&&(!game.started||game.finished||Date.now()-game.lastTick<1950||!game.stocks.some(s=>s.running)))return NextResponse.json({game:publicGame(game,secret)});
+        if(type==='tick'&&(!game.started||game.finished||Date.now()-game.lastTick<1950||!game.stocks.some(s=>s.running)))return json({game:view(game,secret,found.revision)});
         act(game,secret,body);
       }
       const updated=await db().prepare('UPDATE games SET state=?, revision=revision+1, updated_at=? WHERE pin=? AND revision=?').bind(JSON.stringify(game),Date.now(),pin,found.revision).run();
-      if(updated.meta.changes===1)return NextResponse.json({game:publicGame(game,secret),token:secret});
+      if(updated.meta.changes===1)return json({game:view(game,secret,found.revision+1),token:secret});
       continue;
     }return error('Gleichzeitige Aktion. Bitte erneut versuchen',409);
   }catch(e){return error(e instanceof Error?e.message:'Aktion fehlgeschlagen')}
