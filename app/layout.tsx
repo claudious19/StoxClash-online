@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { GameEventOverlay } from "@/components/game-event-overlay";
+import { CardConsole } from "@/components/card-console";
+import { CardPlayOverlay } from "@/components/card-play-overlay";
 
 export const metadata: Metadata = {
   title: "Stox Clash Online",
@@ -21,7 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <body className="antialiased">{children}<GameEventOverlay /></body>
+      <body className="antialiased">{children}<CardConsole /><GameEventOverlay /><CardPlayOverlay /></body>
     </html>
   );
 }

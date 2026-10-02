@@ -11,23 +11,29 @@ export const eventData: Record<number,{title:string;description:string;changes:n
   7:{title:'Weltweiter Wirtschaftsboom',description:'Ein unerwartet starker globaler Wirtschaftsaufschwung setzt ein.',changes:[20,25,22,18,15,30],minimum:[8,10,9,7,6,12]},
   8:{title:'Globaler Börsencrash',description:'Ein schwerer Börsencrash erfasst alle wichtigen Märkte weltweit.',changes:[-25,-30,-28,-22,-20,-35],minimum:[-10,-12,-11,-9,-8,-15]},
 };
-export const cardData = {
-  'block-trade':{title:'Block Trade',category:'Markt',image:'Block Trade',description:'Verkaufe bis zu 5 Aktien einer Firma. Erhalte 2 zufällige Aktien.'},
-  'kurskorrektur':{title:'Kurskorrektur',category:'Markt',image:'Kurskorrektur',description:'Setze den Kurs einer Firma auf den gerundeten Durchschnitt ihrer letzten drei Kurswerte.'},
-  'kurssteigerung':{title:'Kurssteigerung',category:'Markt',image:'Kurssteigerung',description:'Erhöhe den Kurs einer Firma um 5 % und kaufe danach beliebig viele Aktien.'},
-  'panikverkauf':{title:'Panikverkauf',category:'Markt',image:'Panikverkauf',description:'Senke den Kurs einer Firma um 5 % und verkaufe danach beliebig viele Aktien.'},
-  'compliance':{title:'Compliance-Verstoss',category:'Strafe',image:'Compliance-Verstoss',description:'Lege 3 Handkarten deiner Wahl ab.'},
-  'liquiditaet':{title:'Liquiditätsengpass',category:'Strafe',image:'Liquiditätsengpass',description:'Du darfst die nächsten 3 Runden keine Aktien kaufen.'},
-  'steuer':{title:'Transaktionssteuer',category:'Strafe',image:'Transaktionssteuer',description:'Zahle $100 pro Handel der letzten 2 Runden, mindestens $100.'},
-} as const;
-export type CardId=keyof typeof cardData;
+export type CardCategory='Markt'|'Aktion'|'Bonus'|'Ereignis'|'Dual'|'Strafe';
+export type CardId='block-trade'|'kurskorrektur'|'kurssteigerung'|'panikverkauf'|'compliance'|'liquiditaet'|'steuer'|'bullenmarkt'|'baerenmarkt'|'margin-call'|'grossmutter'|'zinsentscheid'|'luxusuhr'|'skandal'|'insider'|'stop-loss'|'short-squeeze'|'verkaufswelle'|'rebalancing'|'dividenden-trick'|'liquiditaetsspritze'|'preisanker'|'gebotsschlacht'|'zwangsverkauf'|'kartenverzicht'|'cashback'|'stiller-teilhaber'|'dividendenwelle'|'buyback-bonus'|'anreiz-audit'|'hedge-hebel';
+export type CardInfo={title:string;category:CardCategory;image:string;description:string;choices?:readonly {id:string;label:string}[];needsStock?:boolean;needsTarget?:boolean};
+export const cardData:Record<CardId,CardInfo>={
+  'block-trade':{title:'Block Trade',category:'Markt',image:'Block Trade',description:'Verkaufe bis zu 5 Aktien einer Firma. Erhalte 2 zufällige Aktien.',needsStock:true},'kurskorrektur':{title:'Kurskorrektur',category:'Markt',image:'Kurskorrektur',description:'Setze den Kurs einer Firma auf den Durchschnitt der letzten drei Kurswerte.',needsStock:true},'kurssteigerung':{title:'Kurssteigerung',category:'Markt',image:'Kurssteigerung',description:'Erhöhe den Kurs einer Firma um 5 % und kaufe danach Aktien.',needsStock:true},'panikverkauf':{title:'Panikverkauf',category:'Markt',image:'Panikverkauf',description:'Senke den Kurs einer Firma um 5 % und verkaufe danach Aktien.',needsStock:true},
+  'bullenmarkt':{title:'Bullenmarkt',category:'Ereignis',image:'Bullenmarkt.png',description:'Erhöhe alle Kurse um 10 %.'},'baerenmarkt':{title:'Bärenmarkt',category:'Ereignis',image:'Bärenmarkt.png',description:'Senke alle Kurse um 10 %.'},'margin-call':{title:'Margin Call',category:'Ereignis',image:'Margin Call.png',description:'Lege eine Handkarte ab oder zahle $800.',choices:[{id:'discard',label:'Karte ablegen'},{id:'pay',label:'$800 zahlen'}]},'grossmutter':{title:'Grossmutter schenkt Portfolio',category:'Ereignis',image:'Grossmutter_schenkt_portfolio.png',description:'Erhalte 2 zufällige Aktien.'},'zinsentscheid':{title:'Zinsentscheid',category:'Ereignis',image:'Zinsentschied.png',description:'Alle Kurse sinken um 5 %. Du erhältst $500.'},'luxusuhr':{title:'Luxusuhr gekauft',category:'Ereignis',image:'Luxusuhr_gekauft.png',description:'Zahle $4’000.'},'skandal':{title:'Skandal',category:'Ereignis',image:'Skandal.png',description:'Wähle eine Firma. Deren Kurs sinkt um 20 %.',needsStock:true},
+  'insider':{title:'Insider-Gerücht',category:'Aktion',image:'Insider-gerücht.png',description:'Ziehe 3 Karten.'},'stop-loss':{title:'Stop-Loss',category:'Aktion',image:'stop_loss.png',description:'Dein nächstes verlustbringendes Ereignis wird abgefedert.'},'short-squeeze':{title:'Short Squeeze',category:'Aktion',image:'not_Short_squeeze.png',description:'Alle anderen geben dir eine zufällige Aktie, falls vorhanden.'},'verkaufswelle':{title:'Verkaufswelle',category:'Aktion',image:'not_Verkaufswelle.png',description:'Verkaufe bis zu 10 Aktien einer Firma.',needsStock:true},'rebalancing':{title:'Rebalancing',category:'Aktion',image:'not_rebalancing.png',description:'Tausche eine Aktie einer Firma gegen eine zufällige verfügbare Aktie.',needsStock:true},'dividenden-trick':{title:'Dividenden-Trick',category:'Aktion',image:'dividenden_trick.png',description:'Erhalte $200 pro eigener Aktie einer Firma, maximal $1’000.',needsStock:true},'liquiditaetsspritze':{title:'Liquiditätsspritze',category:'Aktion',image:'Liquiditätsspritze.png',description:'Erhalte $1’000 Sofortkapital.'},'preisanker':{title:'Preisanker',category:'Aktion',image:'Preisanker.png',description:'Deine nächste Order in diesem Zug erhält 10 % Preisvorteil.'},'gebotsschlacht':{title:'Gebotsschlacht',category:'Aktion',image:'Gebotsschlacht.png',description:'Erhalte eine Aktie einer Firma, falls verfügbar.',needsStock:true},'zwangsverkauf':{title:'Zwangsverkauf',category:'Aktion',image:'not_Zwangsverkauf.png',description:'Wähle einen Spieler. Er verkauft bis zu 2 zufällige Aktien.',needsTarget:true},'kartenverzicht':{title:'Kartenverzicht',category:'Aktion',image:'Kartenverzicht.png',description:'Alle anderen Spieler legen eine zufällige Handkarte ab.'},
+  'cashback':{title:'Cashback',category:'Bonus',image:'Cashback.png',description:'Erhalte $300 pro zuvor ausgespielte Karte dieser Runde, maximal $900.'},'stiller-teilhaber':{title:'Stiller Teilhaber',category:'Bonus',image:'Stiller Teilhaber.png',description:'Nimm $500 vom Spieler mit dem meisten Kapital.'},'dividendenwelle':{title:'Dividendenwelle',category:'Bonus',image:'Dividendenwelle.png',description:'Erhalte $100 pro Aktie, die du besitzt.'},
+  'buyback-bonus':{title:'Buyback oder Bonus',category:'Dual',image:'Buyback_or_Bonus.webp',description:'Wähle einen von zwei Effekten.',choices:[{id:'buyback',label:'Buyback: +10 % auf eine eigene Firma'},{id:'bonus',label:'Bonus: Ziehe 2 Karten'}],needsStock:true},'anreiz-audit':{title:'Anreiz oder Audit',category:'Dual',image:'Anreiz_oder_Bonus.png',description:'Wähle einen von zwei Effekten.',choices:[{id:'anreiz',label:'Anreiz: Erhalte $800'},{id:'audit',label:'Audit: Spieler legt 1 Karte ab'}],needsTarget:true},'hedge-hebel':{title:'Hedge oder Hebel',category:'Dual',image:'Hedge_oder_Hebel.png',description:'Wähle einen von zwei Effekten.',choices:[{id:'hedge',label:'Hedge: Schutz vor dem nächsten Verlustevent'},{id:'hebel',label:'Hebel: +$1’000, am Rundenende −$500'}]},
+  'compliance':{title:'Compliance-Verstoss',category:'Strafe',image:'Compliance-Verstoss',description:'Lege 3 Handkarten deiner Wahl ab.'},'liquiditaet':{title:'Liquiditätsengpass',category:'Strafe',image:'Liquiditätsengpass',description:'Du darfst die nächsten 3 Runden keine Aktien kaufen.'},'steuer':{title:'Transaktionssteuer',category:'Strafe',image:'Transaktionssteuer',description:'Zahle $100 pro Handel der letzten 2 Runden, mindestens $100.'}
+};
 export const marketCards:CardId[]=['block-trade','kurskorrektur','kurssteigerung','panikverkauf'];
+export const actionCards:CardId[]=['insider','stop-loss','short-squeeze','verkaufswelle','rebalancing','dividenden-trick','liquiditaetsspritze','preisanker','gebotsschlacht','zwangsverkauf','kartenverzicht'];
+export const bonusCards:CardId[]=['cashback','stiller-teilhaber','dividendenwelle'];
+export const eventCards:CardId[]=['bullenmarkt','baerenmarkt','margin-call','grossmutter','zinsentscheid','luxusuhr','skandal'];
+export const dualCards:CardId[]=['buyback-bonus','anreiz-audit','hedge-hebel'];
+export const drawCards:CardId[]=[...marketCards,...actionCards,...bonusCards,...eventCards,...dualCards];
 export const penaltyCards:CardId[]=['compliance','liquiditaet','steuer'];
-export type Player={id:string;token:string;name:string;cash:number;holdings:number[];drawn:boolean;hand?:CardId[];buyBlockedUntil?:number;trades?:{round:number}[];pendingPenalty?:CardId};
+export type Player={id:string;token:string;name:string;cash:number;holdings:number[];drawn:boolean;hand?:CardId[];buyBlockedUntil?:number;trades?:{round:number}[];pendingPenalty?:CardId;cardPlays?:{round:number}[];nextOrderBonus?:boolean;hedge?:boolean;hebelDebt?:number};
 export type Stock={symbol:string;name:string;price:number;previous:number;running:boolean;history?:number[];supply?:number};
 export const TURN_DURATION_MS=60_000;
 export const EVENT_CHANCE_PER_TURN=.2;
-export type Game={pin:string;host:string;players:Player[];stocks:Stock[];round:number;turn:number;deck:number;started:boolean;finished:boolean;eventDue:boolean;total:number;lastTick:number;turnEndsAt?:number;lastSpin?:number;lastSpinAt?:number;log:{text:string;time:number}[]};
+export type Game={pin:string;host:string;players:Player[];stocks:Stock[];round:number;turn:number;deck:number;started:boolean;finished:boolean;eventDue:boolean;total:number;lastTick:number;turnEndsAt?:number;lastSpin?:number;lastSpinAt?:number;lastCardPlay?:{card:CardId;player:string;choice?:string;time:number};log:{text:string;time:number}[]};
 export const money=(n:number)=>Math.round(n*100)/100;
 const random=<T,>(list:T[])=>list[Math.floor(Math.random()*list.length)];
 export const selectEconomicEvent=()=>{const point=Math.random()*360;let edge=0;for(let number=1;number<=8;number++){edge+=number<=6?52.5:22.5;if(point<edge)return number}return 8};
@@ -49,14 +55,14 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   const assertActive=()=>{if(!active)throw Error('Du bist nicht am Zug');if(g.turnEndsAt&&Date.now()>=g.turnEndsAt)throw Error('Zugzeit abgelaufen');if(g.eventDue)throw Error('Zuerst das Wirtschaftsevent auslösen');if(p.pendingPenalty)throw Error('Zuerst die Strafkarte abschliessen')};
   const startTimer=()=>{g.turnEndsAt=Date.now()+TURN_DURATION_MS};
   const resumeMarket=()=>{g.stocks.forEach(s=>s.running=true);g.lastTick=Date.now()};
-  const nextTurn=(automatic=false)=>{const previous=g.players[g.turn];previous.drawn=false;if(g.deck===0){g.finished=true;g.turnEndsAt=undefined;log('Der Stapel ist leer. Das Spiel ist beendet.');return}g.turn=(g.turn+1)%g.players.length;if(g.turn===0)g.round++;if(Math.random()<EVENT_CHANCE_PER_TURN)applyEconomicEvent();resumeMarket();drawFor(g.players[g.turn]);startTimer();log(automatic?`Zugzeit abgelaufen: ${previous.name}. Zugwechsel: ${g.players[g.turn].name}`:`Zugwechsel: ${g.players[g.turn].name}`)};
+  const nextTurn=(automatic=false)=>{const previous=g.players[g.turn];previous.drawn=false;if(g.deck===0){g.finished=true;g.turnEndsAt=undefined;log('Der Stapel ist leer. Das Spiel ist beendet.');return}g.turn=(g.turn+1)%g.players.length;if(g.turn===0){g.round++;for(const player of g.players)if(player.hebelDebt){player.cash=money(player.cash-player.hebelDebt);log(`${player.name} zahlt $${player.hebelDebt} für Hebel`);player.hebelDebt=undefined}}if(Math.random()<EVENT_CHANCE_PER_TURN)applyEconomicEvent();resumeMarket();drawFor(g.players[g.turn]);startTimer();log(automatic?`Zugzeit abgelaufen: ${previous.name}. Zugwechsel: ${g.players[g.turn].name}`:`Zugwechsel: ${g.players[g.turn].name}`)};
   const halt=()=>{if(g.stocks.some(s=>s.running)){g.stocks.forEach(s=>s.running=false);log('Kurse für die Aktion angehalten')}};
-  const drawFor=(player:Player)=>{if(player.drawn||g.deck<=0)return;player.hand=[...(player.hand||[]),random(marketCards)];player.drawn=true;g.deck--;log(`${player.name} zieht eine Marktkarte · ${g.deck} verbleiben`)};
+  const drawFor=(player:Player,count=1)=>{for(let draw=0;draw<count&&g.deck>0;draw++){player.hand=[...(player.hand||[]),random(drawCards)];g.deck--}player.drawn=true;log(`${player.name} zieht ${count===1?'eine Karte':count+' Karten'} · ${g.deck} verbleiben`)};
   const applyEconomicEvent=()=>{halt();const n=selectEconomicEvent(),event=eventData[n];g.stocks.forEach((s,j)=>{const raw=s.price*event.changes[j]/100;const delta=event.changes[j]<0?Math.min(raw,event.minimum[j]):Math.max(raw,event.minimum[j]);record(s,s.price+delta)});g.lastSpin=n;g.lastSpinAt=Date.now();g.eventDue=false;log(`Wirtschaftsevent ${n}: ${event.title}`)};
   const validateQty=(n:number,max=10000)=>{if(!Number.isInteger(n)||n<0||n>max)throw Error('Ungültige Stückzahl')};
   const availability=(j:number)=>(g.stocks[j].supply??g.total)-g.players.reduce((sum,x)=>sum+x.holdings[j],0);
-  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const cost=money(n*s.price);if(n>availability(j))throw Error('Nicht genug Aktien am Markt');if(p.holdings[j]+n>Math.floor((s.supply??g.total)/2))throw Error('Maximal 50 % pro Firma');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);p.cash=money(p.cash-cost);p.holdings[j]+=n;return cost};
-  const sell=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');if(n>p.holdings[j])throw Error('Nicht genug Aktien');const amount=money(n*s.price);p.cash=money(p.cash+amount);p.holdings[j]-=n;return amount};
+  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const gross=money(n*s.price),cost=money(gross-(p.nextOrderBonus?Math.min(1000,gross*.1):0));if(n>availability(j))throw Error('Nicht genug Aktien am Markt');if(p.holdings[j]+n>Math.floor((s.supply??g.total)/2))throw Error('Maximal 50 % pro Firma');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);p.cash=money(p.cash-cost);p.holdings[j]+=n;p.nextOrderBonus=false;return cost};
+  const sell=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');if(n>p.holdings[j])throw Error('Nicht genug Aktien');const gross=money(n*s.price),amount=money(gross+(p.nextOrderBonus?Math.min(1000,gross*.1):0));p.cash=money(p.cash+amount);p.holdings[j]-=n;p.nextOrderBonus=false;return amount};
   if(type==='start'){if(!host||g.started||g.players.length<2)throw Error('Mindestens zwei Spieler nötig');g.started=true;g.total=30+Math.max(0,g.players.length-4)*7;log('Das Spiel beginnt');drawFor(g.players[0]);startTimer();return}
   if(type==='draw'){
     assertActive();if(p.drawn||g.deck<=0)throw Error('Keine Karte verfügbar');
@@ -72,23 +78,37 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     assertActive();if(!p.drawn)drawFor(p);nextTurn();return;
   }
   if(type==='playCard'){
-    assertActive();if(!p.drawn)drawFor(p);
-    const card=String(input.card) as CardId;if(!marketCards.includes(card)||!(p.hand||[]).includes(card))throw Error('Karte nicht auf der Hand');if(!stock)throw Error('Firma wählen');validateQty(qty);
-    if(card==='block-trade'){
-      validateQty(qty,5);if(qty>p.holdings[i])throw Error('Nicht genug Aktien für den Block Trade');
-      // Eine Karte bleibt auch bei 0 verkauften Aktien spielbar.
-      const amount=sell(i,qty),received:string[]=[];
-      for(let k=0;k<2;k++){const eligible=g.stocks.map((_,j)=>j).filter(j=>availability(j)>0&&p.holdings[j]<Math.floor((g.stocks[j].supply??g.total)/2));if(!eligible.length)break;const j=random(eligible);p.holdings[j]++;received.push(g.stocks[j].symbol)}
-      if(qty)p.trades=[...(p.trades||[]),{round:g.round}];log(`${p.name} spielt Block Trade: ${qty} ${stock.symbol} verkauft für $${amount.toFixed(2)}, erhält ${received.join(' und ')||'keine verfügbaren Aktien'}`);
-    }else if(card==='kurskorrektur'){
-      const values=(stock.history?.length?stock.history:[stock.price]).slice(-3);const average=Math.round(values.reduce((a,b)=>a+b,0)/values.length);record(stock,average);log(`${p.name} korrigiert ${stock.symbol} auf $${average} (Durchschnitt aus ${values.length} Kurswerten)`);
-    }else if(card==='kurssteigerung'){
-      const newPrice=Math.max(.01,stock.price*1.05);const cost=money(qty*newPrice);if(qty>availability(i)||p.holdings[i]+qty>Math.floor((stock.supply??g.total)/2)||cost>p.cash||qty>0&&g.round<(p.buyBlockedUntil||0))throw Error('Kauf nach der Steigerung nicht möglich');
-      record(stock,newPrice);buy(i,qty);if(qty)p.trades=[...(p.trades||[]),{round:g.round}];log(`${p.name} steigert ${stock.symbol} um 5 % und kauft ${qty} Aktien`);
-    }else if(card==='panikverkauf'){
-      if(qty>p.holdings[i])throw Error('Nicht genug Aktien');record(stock,stock.price*.95);sell(i,qty);if(qty)p.trades=[...(p.trades||[]),{round:g.round}];log(`${p.name} senkt ${stock.symbol} um 5 % und verkauft ${qty} Aktien`);
-    }
-    halt();const index=p.hand!.indexOf(card);p.hand!.splice(index,1);return;
+    assertActive();if(!p.drawn)drawFor(p);const card=String(input.card) as CardId,choice=String(input.choice||''),target=g.players.find(x=>x.id===String(input.target));
+    if(!drawCards.includes(card)||!(p.hand||[]).includes(card))throw Error('Karte nicht auf der Hand');if(cardData[card].needsStock&&!stock)throw Error('Firma wählen');if(cardData[card].needsTarget&&!target&&!(card==='anreiz-audit'&&choice==='anreiz'))throw Error('Spieler wählen');validateQty(qty);
+    if(card==='block-trade'){validateQty(qty,5);if(qty>p.holdings[i])throw Error('Nicht genug Aktien für den Block Trade');sell(i,qty);for(let k=0;k<2;k++){const eligible=g.stocks.map((_,j)=>j).filter(j=>availability(j)>0&&p.holdings[j]<Math.floor((g.stocks[j].supply??g.total)/2));if(!eligible.length)break;p.holdings[random(eligible)]++}}
+    else if(card==='kurskorrektur'){const values=(stock.history?.length?stock.history:[stock.price]).slice(-3),average=Math.round(values.reduce((a,b)=>a+b,0)/values.length);record(stock,average)}
+    else if(card==='kurssteigerung'){record(stock,stock.price*1.05);if(qty)buy(i,qty)}
+    else if(card==='panikverkauf'){record(stock,stock.price*.95);if(qty)sell(i,qty)}
+    else if(card==='bullenmarkt')g.stocks.forEach(s=>record(s,s.price*1.1));
+    else if(card==='baerenmarkt')g.stocks.forEach(s=>record(s,s.price*.9));
+    else if(card==='margin-call'){if(p.hedge)p.hedge=false;else if(choice==='discard'){const other=(p.hand||[]).find(x=>x!==card);if(!other)throw Error('Keine weitere Karte zum Ablegen');p.hand!.splice(p.hand!.indexOf(other),1)}else if(choice==='pay')p.cash=money(p.cash-800);else throw Error('Option wählen')}
+    else if(card==='grossmutter'){for(let k=0;k<2;k++){const eligible=g.stocks.map((_,j)=>j).filter(j=>availability(j)>0&&p.holdings[j]<Math.floor((g.stocks[j].supply??g.total)/2));if(eligible.length)p.holdings[random(eligible)]++}}
+    else if(card==='zinsentscheid'){g.stocks.forEach(s=>record(s,s.price*.95));p.cash=money(p.cash+500)}
+    else if(card==='luxusuhr'){if(p.hedge)p.hedge=false;else p.cash=money(p.cash-4000)}
+    else if(card==='skandal')record(stock,stock.price*.8);
+    else if(card==='insider')drawFor(p,3);
+    else if(card==='stop-loss')p.hedge=true;
+    else if(card==='short-squeeze'){for(const other of g.players.filter(x=>x.id!==p.id)){const eligible=other.holdings.map((q,j)=>q>0?j:-1).filter(j=>j>=0);if(eligible.length){const j=random(eligible);other.holdings[j]--;p.holdings[j]++}}}
+    else if(card==='verkaufswelle'){validateQty(qty,10);if(qty>p.holdings[i])throw Error('Nicht genug Aktien');sell(i,qty)}
+    else if(card==='rebalancing'){if(!p.holdings[i])throw Error('Keine Aktie dieser Firma');p.holdings[i]--;const eligible=g.stocks.map((_,j)=>j).filter(j=>availability(j)>0&&p.holdings[j]<Math.floor((g.stocks[j].supply??g.total)/2));if(eligible.length)p.holdings[random(eligible)]++}
+    else if(card==='dividenden-trick')p.cash=money(p.cash+Math.min(1000,p.holdings[i]*200));
+    else if(card==='liquiditaetsspritze')p.cash=money(p.cash+1000);
+    else if(card==='preisanker')p.nextOrderBonus=true;
+    else if(card==='gebotsschlacht'){if(availability(i)<1)throw Error('Keine Aktie verfügbar');p.holdings[i]++}
+    else if(card==='zwangsverkauf'){const eligible=target!.holdings.map((q,j)=>q>0?j:-1).filter(j=>j>=0);for(let k=0;k<2&&eligible.length;k++){const j=random(eligible);target!.holdings[j]--}}
+    else if(card==='kartenverzicht')g.players.filter(x=>x.id!==p.id).forEach(x=>{if(x.hand?.length)x.hand.splice(Math.floor(Math.random()*x.hand.length),1)});
+    else if(card==='cashback'){const count=(p.cardPlays||[]).filter(x=>x.round===g.round).length;p.cash=money(p.cash+Math.min(900,count*300))}
+    else if(card==='stiller-teilhaber'){const richest=[...g.players].filter(x=>x.id!==p.id).sort((a,b)=>b.cash-a.cash)[0];if(richest){const amount=Math.min(500,Math.max(0,richest.cash));richest.cash=money(richest.cash-amount);p.cash=money(p.cash+amount)}}
+    else if(card==='dividendenwelle')p.cash=money(p.cash+p.holdings.reduce((sum,value)=>sum+value,0)*100);
+    else if(card==='buyback-bonus'){if(choice==='buyback'){if(!p.holdings[i])throw Error('Du besitzt keine Aktie dieser Firma');record(stock,stock.price*1.1)}else if(choice==='bonus')drawFor(p,2);else throw Error('Option wählen')}
+    else if(card==='anreiz-audit'){if(choice==='anreiz')p.cash=money(p.cash+800);else if(choice==='audit'){if(target?.hand?.length)target.hand.splice(Math.floor(Math.random()*target.hand.length),1)}else throw Error('Option wählen')}
+    else if(card==='hedge-hebel'){if(choice==='hedge')p.hedge=true;else if(choice==='hebel'){p.cash=money(p.cash+1000);p.hebelDebt=(p.hebelDebt||0)+500}else throw Error('Option wählen')}
+    halt();const index=p.hand!.indexOf(card);p.hand!.splice(index,1);p.cardPlays=[...(p.cardPlays||[]),{round:g.round}];g.lastCardPlay={card,player:p.name,choice:choice||undefined,time:Date.now()};log(`${p.name} spielt ${cardData[card].title}`);return;
   }
   if(type==='penalty'){
     if(!host||!g.started||g.finished)throw Error('Nur die Spielleitung kann Strafkarten auslösen');
