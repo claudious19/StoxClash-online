@@ -61,7 +61,21 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   const applyEconomicEvent=()=>{halt();const n=selectEconomicEvent(),event=eventData[n];g.stocks.forEach((s,j)=>{const raw=s.price*event.changes[j]/100;const delta=event.changes[j]<0?Math.min(raw,event.minimum[j]):Math.max(raw,event.minimum[j]);record(s,s.price+delta)});g.lastSpin=n;g.lastSpinAt=Date.now();g.eventDue=false;log(`Wirtschaftsevent ${n}: ${event.title}`)};
   const validateQty=(n:number,max=10000)=>{if(!Number.isInteger(n)||n<0||n>max)throw Error('Ungültige Stückzahl')};
   const availability=(j:number)=>(g.stocks[j].supply??g.total)-g.players.reduce((sum,x)=>sum+x.holdings[j],0);
-  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const gross=money(n*s.price),cost=money(gross-(p.nextOrderBonus?Math.min(1000,gross*.1):0));if(n>availability(j))throw Error('Nicht genug Aktien am Markt');if(p.holdings[j]+n>Math.floor((s.supply??g.total)/2))throw Error('Maximal 50 % pro Firma');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);p.cash=money(p.cash-cost);p.holdings[j]+=n;p.nextOrderBonus=false;return cost};
+  const applyPenalty=(target:Player,card:CardId,reason?:string)=>{
+    if(card==='compliance'){
+      if(target.pendingPenalty)throw Error('Eine Strafkarte ist bereits offen');
+      target.pendingPenalty=card;
+      log(`${target.name}: Compliance-Verstoss${reason?` · ${reason}`:''} · drei Handkarten auswählen`);
+    }else if(card==='liquiditaet'){
+      target.buyBlockedUntil=Math.max(target.buyBlockedUntil||0,g.round+3);
+      log(`${target.name}: Liquiditätsengpass${reason?` · ${reason}`:''} · Kaufverbot in Runde ${g.round}–${target.buyBlockedUntil-1}`);
+    }else{
+      const count=(target.trades||[]).filter(t=>t.round>=g.round-1&&t.round<=g.round).length,amount=Math.max(100,count*100);
+      target.cash=money(target.cash-amount);
+      log(`${target.name}: Transaktionssteuer${reason?` · ${reason}`:''} · ${count} Handel in 2 Runden, $${amount} bezahlt`);
+    }
+  };
+  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const gross=money(n*s.price),cost=money(gross-(p.nextOrderBonus?Math.min(1000,gross*.1):0));if(n>availability(j))throw Error('Nicht genug Aktien am Markt');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);const ownershipBefore=p.holdings[j],ownershipAfter=ownershipBefore+n,majority=ownershipAfter>(s.supply??g.total)/2;p.cash=money(p.cash-cost);p.holdings[j]=ownershipAfter;p.nextOrderBonus=false;if(n&&majority){const penalty=random(penaltyCards);applyPenalty(p,penalty,`Mehrheitskauf bei ${s.symbol} (${ownershipAfter}/${s.supply??g.total} Aktien)`)}return cost};
   const sell=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');if(n>p.holdings[j])throw Error('Nicht genug Aktien');const gross=money(n*s.price),amount=money(gross+(p.nextOrderBonus?Math.min(1000,gross*.1):0));p.cash=money(p.cash+amount);p.holdings[j]-=n;p.nextOrderBonus=false;return amount};
   if(type==='start'){if(!host||g.started||g.players.length<2)throw Error('Mindestens zwei Spieler nötig');g.started=true;g.total=30+Math.max(0,g.players.length-4)*7;log('Das Spiel beginnt');drawFor(g.players[0]);startTimer();return}
   if(type==='draw'){
@@ -79,7 +93,12 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   }
   if(type==='playCard'){
     assertActive();if(!p.drawn)drawFor(p);const card=String(input.card) as CardId,choice=String(input.choice||''),target=g.players.find(x=>x.id===String(input.target));
-    if(!drawCards.includes(card)||!(p.hand||[]).includes(card))throw Error('Karte nicht auf der Hand');if(cardData[card].needsStock&&!stock)throw Error('Firma wählen');if(cardData[card].needsTarget&&!target&&!(card==='anreiz-audit'&&choice==='anreiz'))throw Error('Spieler wählen');validateQty(qty);
+    if(!drawCards.includes(card)||!(p.hand||[]).includes(card))throw Error('Karte nicht auf der Hand');
+    const data=cardData[card];
+    if(data.category==='Dual'&&(!data.choices?.some(option=>option.id===choice)))throw Error('Bei Dualkarten genau einen Effekt wählen');
+    const needsStock=data.needsStock&&!(card==='buyback-bonus'&&choice==='bonus');
+    const needsTarget=data.needsTarget&&!(card==='anreiz-audit'&&choice==='anreiz');
+    if(needsStock&&!stock)throw Error('Firma wählen');if(needsTarget&&!target)throw Error('Spieler wählen');validateQty(qty);
     if(card==='block-trade'){validateQty(qty,5);if(qty>p.holdings[i])throw Error('Nicht genug Aktien für den Block Trade');sell(i,qty);for(let k=0;k<2;k++){const eligible=g.stocks.map((_,j)=>j).filter(j=>availability(j)>0&&p.holdings[j]<Math.floor((g.stocks[j].supply??g.total)/2));if(!eligible.length)break;p.holdings[random(eligible)]++}}
     else if(card==='kurskorrektur'){const values=(stock.history?.length?stock.history:[stock.price]).slice(-3),average=Math.round(values.reduce((a,b)=>a+b,0)/values.length);record(stock,average)}
     else if(card==='kurssteigerung'){record(stock,stock.price*1.05);if(qty)buy(i,qty)}
@@ -114,13 +133,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     if(!host||!g.started||g.finished)throw Error('Nur die Spielleitung kann Strafkarten auslösen');
     const target=g.players.find(x=>x.id===String(input.target));if(!target)throw Error('Spieler wählen');
     const card=(input.card==='random'?random(penaltyCards):String(input.card)) as CardId;if(!penaltyCards.includes(card))throw Error('Strafkarte wählen');
-    if(card==='compliance'){
-      if(target.pendingPenalty)throw Error('Eine Strafkarte ist bereits offen');target.pendingPenalty=card;log(`${target.name}: Compliance-Verstoss · drei Handkarten auswählen`);
-    }else if(card==='liquiditaet'){
-      target.buyBlockedUntil=Math.max(target.buyBlockedUntil||0,g.round+3);log(`${target.name}: Liquiditätsengpass · Kaufverbot in Runde ${g.round}–${target.buyBlockedUntil-1}`);
-    }else{
-      const count=(target.trades||[]).filter(t=>t.round>=g.round-1&&t.round<=g.round).length,amount=Math.max(100,count*100);target.cash=money(target.cash-amount);log(`${target.name}: Transaktionssteuer · ${count} Handel in 2 Runden, $${amount} bezahlt`);
-    }return;
+    applyPenalty(target,card);return;
   }
   if(type==='discard'){
     if(p.pendingPenalty!=='compliance')throw Error('Keine offene Ablage');
