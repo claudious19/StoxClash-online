@@ -29,12 +29,23 @@ export const eventCards:CardId[]=['bullenmarkt','baerenmarkt','margin-call','gro
 export const dualCards:CardId[]=['buyback-bonus','anreiz-audit','hedge-hebel'];
 export const drawCards:CardId[]=[...marketCards,...actionCards,...bonusCards,...eventCards,...dualCards];
 export const penaltyCards:CardId[]=['compliance','liquiditaet','steuer'];
-export type Player={id:string;token:string;name:string;cash:number;holdings:number[];drawn:boolean;hand?:CardId[];buyBlockedUntil?:number;trades?:{round:number}[];pendingPenalty?:CardId;cardPlays?:{round:number}[];nextOrderBonus?:boolean;hedge?:boolean;hebelDebt?:number};
+export type Player={id:string;token:string;name:string;cash:number;holdings:number[];drawn:boolean;hand?:CardId[];buyBlockedUntil?:number;trades?:{round:number}[];pendingPenalty?:CardId;cardPlays?:{round:number}[];nextOrderBonus?:boolean;hedge?:boolean;hebelDebt?:number;purchaseShares?:number[];purchaseCost?:number[];monopolyStocks?:number[]};
 export type Stock={symbol:string;name:string;price:number;previous:number;running:boolean;history?:number[];supply?:number};
 export const TURN_DURATION_MS=60_000;
 export const EVENT_CHANCE_PER_TURN=.2;
-export type Game={pin:string;host:string;players:Player[];stocks:Stock[];round:number;turn:number;deck:number;started:boolean;finished:boolean;cancelled?:boolean;winnerIds?:string[];finishedAt?:number;eventDue:boolean;total:number;lastTick:number;turnEndsAt?:number;lastSpin?:number;lastSpinAt?:number;lastCardPlay?:{card:CardId;player:string;choice?:string;time:number};lastPenalty?:{card:CardId;player:string;reason?:string;time:number};log:{text:string;time:number}[]};
+export type Game={pin:string;host:string;players:Player[];stocks:Stock[];round:number;turn:number;deck:number;started:boolean;finished:boolean;cancelled?:boolean;winnerIds?:string[];finishedAt?:number;eventDue:boolean;total:number;lastTick:number;turnEndsAt?:number;lastSpin?:number;lastSpinAt?:number;lastCardPlay?:{card:CardId;player:string;playerId:string;choice?:string;time:number};lastPenalty?:{card:CardId;player:string;playerId:string;reason?:string;time:number};log:{text:string;time:number}[]};
 export const money=(n:number)=>Math.round(n*100)/100;
+export function effectTextForViewer(text:string,playerName:string,isActor:boolean){
+  if(isActor)return text;
+  const possessive=`${playerName}s`;
+  return text
+    .replace(/\bDeine\b/g,`${possessive} eigene`)
+    .replace(/\bdeine\b/g,`${possessive} eigenen`)
+    .replace(/\bDein\b/g,possessive)
+    .replace(/\bdein\b/g,possessive)
+    .replace(/\bDu\b/g,playerName)
+    .replace(/\bdu\b/g,playerName);
+}
 export const buyCost=(qty:number,price:number,bonus=false)=>{const gross=money(qty*price);return money(gross-(bonus?Math.min(1000,gross*.1):0))};
 export function maxBuyableShares(cash:number,price:number,available:number,bonus=false){
   if(!Number.isFinite(cash)||!Number.isFinite(price)||price<=0||!Number.isFinite(available))return 0;
@@ -48,7 +59,7 @@ const record=(s:Stock,price:number)=>{s.previous=s.price;s.price=Math.max(.01,pr
 export function fresh(pin:string,name:string,token:string,deck:number):Game {
   const prices=[95.5,145.75,68.3,520.4,105.2,950.6];for(let j=prices.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[prices[j],prices[k]]=[prices[k],prices[j]]}
   const id=crypto.randomUUID();
-  return {pin,host:id,players:[{id,token,name,cash:700,holdings:[0,0,0,0,0,0],drawn:false,hand:[],trades:[]}],stocks:companies.map(([symbol,name],i)=>({symbol,name,price:prices[i],previous:prices[i],running:true,history:[prices[i]]})),round:1,turn:0,deck,started:false,finished:false,eventDue:false,total:30,lastTick:Date.now(),log:[{text:`${name} hat das Spiel erstellt`,time:Date.now()}]};
+  return {pin,host:id,players:[{id,token,name,cash:700,holdings:[0,0,0,0,0,0],drawn:false,hand:[],trades:[],purchaseShares:[0,0,0,0,0,0],purchaseCost:[0,0,0,0,0,0]}],stocks:companies.map(([symbol,name],i)=>({symbol,name,price:prices[i],previous:prices[i],running:true,history:[prices[i]]})),round:1,turn:0,deck,started:false,finished:false,eventDue:false,total:30,lastTick:Date.now(),log:[{text:`${name} hat das Spiel erstellt`,time:Date.now()}]};
 }
 export function publicGame(game:Game,token:string){
   const me=game.players.find(p=>p.token===token);if(!me)throw Error('Zugang ungültig');
@@ -71,7 +82,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   const availability=(j:number)=>(g.stocks[j].supply??g.total)-g.players.reduce((sum,x)=>sum+x.holdings[j],0);
   const applyPenalty=(target:Player,card:CardId,reason?:string)=>{
     const announcement=`${target.name} wurde mit ${cardData[card].title} bestraft${reason?` · ${reason}`:''}`;
-    g.lastPenalty={card,player:target.name,reason,time:Date.now()};
+    g.lastPenalty={card,player:target.name,playerId:target.id,reason,time:Date.now()};
     if(card==='compliance'){
       if(target.pendingPenalty)throw Error('Eine Strafkarte ist bereits offen');
       target.pendingPenalty=card;
@@ -85,8 +96,11 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
       log(`${announcement} · ${count} Handel in 2 Runden, $${amount} bezahlt`);
     }
   };
-  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const availableBefore=availability(j),cost=buyCost(n,s.price,p.nextOrderBonus);if(n>availableBefore)throw Error('Nicht genug Aktien am Markt');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);p.cash=money(p.cash-cost);p.holdings[j]+=n;p.nextOrderBonus=false;if(n&&n>availableBefore/2){const penalty=random(penaltyCards);applyPenalty(p,penalty,`Mehr als 50 % der verfügbaren ${s.symbol}-Aktien gekauft (${n}/${availableBefore})`)}return cost};
-  const sell=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');if(n>p.holdings[j])throw Error('Nicht genug Aktien');const gross=money(n*s.price),amount=money(gross+(p.nextOrderBonus?Math.min(1000,gross*.1):0));p.cash=money(p.cash+amount);p.holdings[j]-=n;p.nextOrderBonus=false;return amount};
+  const monopolyLimit=(j:number)=>Math.floor((g.stocks[j].supply??g.total)/2);
+  const resolveMonopoly=(target:Player,j:number)=>{target.monopolyStocks=(target.monopolyStocks||[]).filter(stockIndex=>stockIndex!==j);if(!target.monopolyStocks.length)target.monopolyStocks=undefined};
+  const enforceMonopoly=(target:Player,j:number)=>{const limit=monopolyLimit(j);if(target.holdings[j]<=limit){resolveMonopoly(target,j);return}if((target.monopolyStocks||[]).includes(j))return;target.monopolyStocks=[...(target.monopolyStocks||[]),j];const s=g.stocks[j];applyPenalty(target,random(penaltyCards),`Mehr als 50 % aller ${s.symbol}-Aktien im Depot (${target.holdings[j]}/${s.supply??g.total}). Verkauf bis maximal ${limit} Stück`)};
+  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const availableBefore=availability(j),cost=buyCost(n,s.price,p.nextOrderBonus);if(n>availableBefore)throw Error('Nicht genug Aktien am Markt');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);p.cash=money(p.cash-cost);p.holdings[j]+=n;p.purchaseShares=[...(p.purchaseShares||[0,0,0,0,0,0])];p.purchaseCost=[...(p.purchaseCost||[0,0,0,0,0,0])];p.purchaseShares[j]+=n;p.purchaseCost[j]=money(p.purchaseCost[j]+cost);p.nextOrderBonus=false;enforceMonopoly(p,j);return cost};
+  const sell=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');if(n>p.holdings[j])throw Error('Nicht genug Aktien');const gross=money(n*s.price),amount=money(gross+(p.nextOrderBonus?Math.min(1000,gross*.1):0));p.cash=money(p.cash+amount);p.holdings[j]-=n;p.nextOrderBonus=false;resolveMonopoly(p,j);return amount};
   if(type==='leave'){
     const oldTurn=g.turn,index=g.players.findIndex(player=>player.id===p.id);
     g.players.splice(index,1);log(`${p.name} hat das Spiel verlassen`);
@@ -102,8 +116,8 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     drawFor(p);return;
   }
   if(type==='trade'){
-    assertActive();if(!p.drawn)drawFor(p);if(!p.drawn)throw Error('Keine Karte verfügbar');if(!stock)throw Error('Firma wählen');validateQty(qty);if(qty<1)throw Error('Mindestens eine Aktie');
-    const side=String(input.side);if(side!=='buy'&&side!=='sell')throw Error('Kauf oder Verkauf wählen');const amount=side==='buy'?buy(i,qty):sell(i,qty);p.trades=[...(p.trades||[]),{round:g.round}];
+    const side=String(input.side);if(side==='sell'&&(p.monopolyStocks||[]).includes(i)){if(!active)throw Error('Du bist nicht am Zug')}else assertActive();if(!p.drawn)drawFor(p);if(!p.drawn)throw Error('Keine Karte verfügbar');if(!stock)throw Error('Firma wählen');validateQty(qty);if(qty<1)throw Error('Mindestens eine Aktie');
+    if(side!=='buy'&&side!=='sell')throw Error('Kauf oder Verkauf wählen');if((p.monopolyStocks||[]).length&&!(side==='sell'&&(p.monopolyStocks||[]).includes(i)))throw Error('Zuerst die überzähligen Aktien dieser Firma verkaufen');const amount=side==='buy'?buy(i,qty):sell(i,qty);p.trades=[...(p.trades||[]),{round:g.round}];
     halt();
     log(`${p.name} ${side==='buy'?'kauft':'verkauft'} ${qty} ${stock.symbol} zu $${stock.price.toFixed(2)} · $${amount.toFixed(2)}`);return;
   }
@@ -116,7 +130,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     assertActive();if(!p.drawn)drawFor(p);nextTurn();return;
   }
   if(type==='playCard'){
-    assertActive();if(!p.drawn)drawFor(p);const card=String(input.card) as CardId,choice=String(input.choice||''),target=g.players.find(x=>x.id===String(input.target));
+    assertActive();if((p.monopolyStocks||[]).length)throw Error('Zuerst die überzähligen Aktien dieser Firma verkaufen');if(!p.drawn)drawFor(p);const card=String(input.card) as CardId,choice=String(input.choice||''),target=g.players.find(x=>x.id===String(input.target));
     if(!drawCards.includes(card)||!(p.hand||[]).includes(card))throw Error('Karte nicht auf der Hand');
     const data=cardData[card];
     if(data.category==='Dual'&&(!data.choices?.some(option=>option.id===choice)))throw Error('Bei Dualkarten genau einen Effekt wählen');
@@ -151,13 +165,8 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     else if(card==='buyback-bonus'){if(choice==='buyback'){if(!p.holdings[i])throw Error('Du besitzt keine Aktie dieser Firma');record(stock,stock.price*1.1)}else if(choice==='bonus')drawFor(p,2);else throw Error('Option wählen')}
     else if(card==='anreiz-audit'){if(choice==='anreiz')p.cash=money(p.cash+800);else if(choice==='audit'){if(target?.hand?.length)target.hand.splice(Math.floor(Math.random()*target.hand.length),1)}else throw Error('Option wählen')}
     else if(card==='hedge-hebel'){if(choice==='hedge')p.hedge=true;else if(choice==='hebel'){p.cash=money(p.cash+1000);p.hebelDebt=(p.hebelDebt||0)+500}else throw Error('Option wählen')}
-    halt();const index=p.hand!.indexOf(card);p.hand!.splice(index,1);p.cardPlays=[...(p.cardPlays||[]),{round:g.round}];g.lastCardPlay={card,player:p.name,choice:choice||undefined,time:Date.now()};log(`${p.name} spielt ${cardData[card].title}`);return;
-  }
-  if(type==='penalty'){
-    if(!host||!g.started||g.finished)throw Error('Nur die Spielleitung kann Strafkarten auslösen');
-    const target=g.players.find(x=>x.id===String(input.target));if(!target)throw Error('Spieler wählen');
-    const card=(input.card==='random'?random(penaltyCards):String(input.card)) as CardId;if(!penaltyCards.includes(card))throw Error('Strafkarte wählen');
-    applyPenalty(target,card);return;
+    for(const player of g.players)for(let j=0;j<g.stocks.length;j++)enforceMonopoly(player,j);
+    halt();const index=p.hand!.indexOf(card);p.hand!.splice(index,1);p.cardPlays=[...(p.cardPlays||[]),{round:g.round}];g.lastCardPlay={card,player:p.name,playerId:p.id,choice:choice||undefined,time:Date.now()};log(`${p.name} spielt ${cardData[card].title}`);return;
   }
   if(type==='discard'){
     if(p.pendingPenalty!=='compliance')throw Error('Keine offene Ablage');
