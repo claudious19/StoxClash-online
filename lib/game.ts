@@ -83,6 +83,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   const applyPenalty=(target:Player,card:CardId,reason?:string)=>{
     const announcement=`${target.name} wurde mit ${cardData[card].title} bestraft${reason?` · ${reason}`:''}`;
     g.lastPenalty={card,player:target.name,playerId:target.id,reason,time:Date.now()};
+    log(`STRAFAKTION · Spieler: ${target.name} · Strafe: ${cardData[card].title} · Grund: ${reason||'Regelverstoss'}`);
     if(card==='compliance'){
       if(target.pendingPenalty)throw Error('Eine Strafkarte ist bereits offen');
       target.pendingPenalty=card;
