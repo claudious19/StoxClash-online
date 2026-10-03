@@ -26,14 +26,14 @@ export async function POST(req:NextRequest){
       const found=await row(pin);if(!found)return error('Spiel nicht gefunden',404);
       const game=JSON.parse(found.state) as Game;let secret=token;
       if(type==='join'){
-        if(game.started) return error('Spiel läuft bereits');if(!name)return error('Name eingeben');if(game.players.some(p=>p.name.toLocaleLowerCase('de-CH')===name.toLocaleLowerCase('de-CH')))return error('Dieser Spielername ist bereits vergeben');if(game.players.length>=12)return error('Lobby ist voll');
+        if(game.finished)return error('Diese Partie ist beendet');if(game.started) return error('Spiel läuft bereits');if(!name)return error('Name eingeben');if(game.players.some(p=>p.name.toLocaleLowerCase('de-CH')===name.toLocaleLowerCase('de-CH')))return error('Dieser Spielername ist bereits vergeben');if(game.players.length>=12)return error('Lobby ist voll');
         secret=crypto.randomUUID();game.players.push({id:crypto.randomUUID(),token:secret,name,cash:700,holdings:[0,0,0,0,0,0],drawn:false,hand:[],trades:[]});game.log.unshift({text:`${name} ist beigetreten`,time:Date.now()});
       } else {
         if(type==='tick'&&(!game.started||game.finished||(!(!game.eventDue&&(!game.turnEndsAt||Date.now()>=game.turnEndsAt))&&(Date.now()-game.lastTick<1950||!game.stocks.some(s=>s.running)))))return json({game:view(game,secret,found.revision)});
         act(game,secret,body);
       }
       const updated=await db().prepare('UPDATE games SET state=?, revision=revision+1, updated_at=? WHERE pin=? AND revision=?').bind(JSON.stringify(game),Date.now(),pin,found.revision).run();
-      if(updated.meta.changes===1)return json({game:view(game,secret,found.revision+1),token:secret});
+      if(updated.meta.changes===1)return type==='leave'?json({left:true}):json({game:view(game,secret,found.revision+1),token:secret});
       continue;
     }return error('Gleichzeitige Aktion. Bitte erneut versuchen',409);
   }catch(e){return error(e instanceof Error?e.message:'Aktion fehlgeschlagen')}

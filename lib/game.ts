@@ -33,8 +33,15 @@ export type Player={id:string;token:string;name:string;cash:number;holdings:numb
 export type Stock={symbol:string;name:string;price:number;previous:number;running:boolean;history?:number[];supply?:number};
 export const TURN_DURATION_MS=60_000;
 export const EVENT_CHANCE_PER_TURN=.2;
-export type Game={pin:string;host:string;players:Player[];stocks:Stock[];round:number;turn:number;deck:number;started:boolean;finished:boolean;eventDue:boolean;total:number;lastTick:number;turnEndsAt?:number;lastSpin?:number;lastSpinAt?:number;lastCardPlay?:{card:CardId;player:string;choice?:string;time:number};lastPenalty?:{card:CardId;player:string;reason?:string;time:number};log:{text:string;time:number}[]};
+export type Game={pin:string;host:string;players:Player[];stocks:Stock[];round:number;turn:number;deck:number;started:boolean;finished:boolean;cancelled?:boolean;winnerIds?:string[];finishedAt?:number;eventDue:boolean;total:number;lastTick:number;turnEndsAt?:number;lastSpin?:number;lastSpinAt?:number;lastCardPlay?:{card:CardId;player:string;choice?:string;time:number};lastPenalty?:{card:CardId;player:string;reason?:string;time:number};log:{text:string;time:number}[]};
 export const money=(n:number)=>Math.round(n*100)/100;
+export const buyCost=(qty:number,price:number,bonus=false)=>{const gross=money(qty*price);return money(gross-(bonus?Math.min(1000,gross*.1):0))};
+export function maxBuyableShares(cash:number,price:number,available:number,bonus=false){
+  if(!Number.isFinite(cash)||!Number.isFinite(price)||price<=0||!Number.isFinite(available))return 0;
+  let low=0,high=Math.max(0,Math.min(10000,Math.floor(available)));
+  while(low<high){const middle=Math.ceil((low+high)/2);if(buyCost(middle,price,bonus)<=cash)low=middle;else high=middle-1}
+  return low;
+}
 const random=<T,>(list:T[])=>list[Math.floor(Math.random()*list.length)];
 export const selectEconomicEvent=()=>{const point=Math.random()*360;let edge=0;for(let number=1;number<=8;number++){edge+=number<=6?52.5:22.5;if(point<edge)return number}return 8};
 const record=(s:Stock,price:number)=>{s.previous=s.price;s.price=Math.max(.01,price);s.history=[...(s.history?.length?s.history:[s.previous]),s.price].slice(-30)};
@@ -55,7 +62,8 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   const assertActive=()=>{if(!active)throw Error('Du bist nicht am Zug');if(g.turnEndsAt&&Date.now()>=g.turnEndsAt)throw Error('Zugzeit abgelaufen');if(g.eventDue)throw Error('Zuerst das Wirtschaftsevent auslösen');if(p.pendingPenalty)throw Error('Zuerst die Strafkarte abschliessen')};
   const startTimer=()=>{g.turnEndsAt=Date.now()+TURN_DURATION_MS};
   const resumeMarket=()=>{g.stocks.forEach(s=>s.running=true);g.lastTick=Date.now()};
-  const nextTurn=(automatic=false)=>{const previous=g.players[g.turn];previous.drawn=false;if(g.deck===0){g.finished=true;g.turnEndsAt=undefined;log('Der Stapel ist leer. Das Spiel ist beendet.');return}g.turn=(g.turn+1)%g.players.length;if(g.turn===0){g.round++;for(const player of g.players)if(player.hebelDebt){player.cash=money(player.cash-player.hebelDebt);log(`${player.name} zahlt $${player.hebelDebt} für Hebel`);player.hebelDebt=undefined}}if(Math.random()<EVENT_CHANCE_PER_TURN)applyEconomicEvent();resumeMarket();drawFor(g.players[g.turn]);startTimer();log(automatic?`Zugzeit abgelaufen: ${previous.name}. Zugwechsel: ${g.players[g.turn].name}`:`Zugwechsel: ${g.players[g.turn].name}`)};
+  const finishGame=()=>{for(const player of g.players)if(player.hebelDebt){player.cash=money(player.cash-player.hebelDebt);log(`${player.name} zahlt $${player.hebelDebt} für Hebel`);player.hebelDebt=undefined}const highest=Math.max(...g.players.map(player=>player.cash));g.winnerIds=g.players.filter(player=>player.cash===highest).map(player=>player.id);g.finished=true;g.finishedAt=Date.now();g.turnEndsAt=undefined;g.stocks.forEach(stock=>stock.running=false);log(`Stapel leer · ${g.players.filter(player=>g.winnerIds!.includes(player.id)).map(player=>player.name).join(' und ')} gewinnt mit $${highest.toFixed(2)} Liquidität`)};
+  const nextTurn=(automatic=false)=>{const previous=g.players[g.turn];previous.drawn=false;if(g.deck===0){finishGame();return}g.turn=(g.turn+1)%g.players.length;if(g.turn===0){g.round++;for(const player of g.players)if(player.hebelDebt){player.cash=money(player.cash-player.hebelDebt);log(`${player.name} zahlt $${player.hebelDebt} für Hebel`);player.hebelDebt=undefined}}if(Math.random()<EVENT_CHANCE_PER_TURN)applyEconomicEvent();resumeMarket();drawFor(g.players[g.turn]);startTimer();log(automatic?`Zugzeit abgelaufen: ${previous.name}. Zugwechsel: ${g.players[g.turn].name}`:`Zugwechsel: ${g.players[g.turn].name}`)};
   const halt=()=>{if(g.stocks.some(s=>s.running)){g.stocks.forEach(s=>s.running=false);log('Kurse für die Aktion angehalten')}};
   const drawFor=(player:Player,count=1)=>{for(let draw=0;draw<count&&g.deck>0;draw++){player.hand=[...(player.hand||[]),random(drawCards)];g.deck--}player.drawn=true;log(`${player.name} zieht ${count===1?'eine Karte':count+' Karten'} · ${g.deck} verbleiben`)};
   const applyEconomicEvent=()=>{halt();const n=selectEconomicEvent(),event=eventData[n];g.stocks.forEach((s,j)=>{const raw=s.price*event.changes[j]/100;const delta=event.changes[j]<0?Math.min(raw,event.minimum[j]):Math.max(raw,event.minimum[j]);record(s,s.price+delta)});g.lastSpin=n;g.lastSpinAt=Date.now();g.eventDue=false;log(`Wirtschaftsevent ${n}: ${event.title}`)};
@@ -77,8 +85,17 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
       log(`${announcement} · ${count} Handel in 2 Runden, $${amount} bezahlt`);
     }
   };
-  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const gross=money(n*s.price),cost=money(gross-(p.nextOrderBonus?Math.min(1000,gross*.1):0));if(n>availability(j))throw Error('Nicht genug Aktien am Markt');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);const ownershipBefore=p.holdings[j],ownershipAfter=ownershipBefore+n,majority=ownershipAfter>(s.supply??g.total)/2;p.cash=money(p.cash-cost);p.holdings[j]=ownershipAfter;p.nextOrderBonus=false;if(n&&majority){const penalty=random(penaltyCards);applyPenalty(p,penalty,`Mehrheitskauf bei ${s.symbol} (${ownershipAfter}/${s.supply??g.total} Aktien)`)}return cost};
+  const buy=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');const cost=buyCost(n,s.price,p.nextOrderBonus);if(n>availability(j))throw Error('Nicht genug Aktien am Markt');if(cost>p.cash)throw Error('Nicht genug Geld');if(n&&g.round<(p.buyBlockedUntil||0))throw Error(`Kaufsperre bis Runde ${p.buyBlockedUntil}`);const ownershipAfter=p.holdings[j]+n,majority=ownershipAfter>(s.supply??g.total)/2;p.cash=money(p.cash-cost);p.holdings[j]=ownershipAfter;p.nextOrderBonus=false;if(n&&majority){const penalty=random(penaltyCards);applyPenalty(p,penalty,`Mehrheitskauf bei ${s.symbol} (${ownershipAfter}/${s.supply??g.total} Aktien)`)}return cost};
   const sell=(j:number,n:number)=>{validateQty(n);const s=g.stocks[j];if(!s)throw Error('Firma wählen');if(n>p.holdings[j])throw Error('Nicht genug Aktien');const gross=money(n*s.price),amount=money(gross+(p.nextOrderBonus?Math.min(1000,gross*.1):0));p.cash=money(p.cash+amount);p.holdings[j]-=n;p.nextOrderBonus=false;return amount};
+  if(type==='leave'){
+    const oldTurn=g.turn,index=g.players.findIndex(player=>player.id===p.id);
+    g.players.splice(index,1);log(`${p.name} hat das Spiel verlassen`);
+    if(g.players.length<=1){g.finished=true;g.cancelled=true;g.winnerIds=[];g.finishedAt=Date.now();g.turnEndsAt=undefined;g.stocks.forEach(s=>s.running=false);log('Spiel abgebrochen: weniger als zwei Spieler verbleiben');return}
+    if(host)g.host=g.players[0].id;
+    g.turn=index<oldTurn?oldTurn-1:index===oldTurn?oldTurn%g.players.length:oldTurn;
+    if(g.started&&!g.finished&&index===oldTurn){if(g.deck===0)finishGame();else{const next=g.players[g.turn];if(!next.drawn)drawFor(next);startTimer();log(`${next.name} ist jetzt am Zug`)}}
+    return;
+  }
   if(type==='start'){if(!host||g.started||g.players.length<2)throw Error('Mindestens zwei Spieler nötig');g.started=true;g.total=30+Math.max(0,g.players.length-4)*7;log('Das Spiel beginnt');drawFor(g.players[0]);startTimer();return}
   if(type==='draw'){
     assertActive();if(p.drawn||g.deck<=0)throw Error('Keine Karte verfügbar');
@@ -89,6 +106,11 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     const side=String(input.side);if(side!=='buy'&&side!=='sell')throw Error('Kauf oder Verkauf wählen');const amount=side==='buy'?buy(i,qty):sell(i,qty);p.trades=[...(p.trades||[]),{round:g.round}];
     halt();
     log(`${p.name} ${side==='buy'?'kauft':'verkauft'} ${qty} ${stock.symbol} zu $${stock.price.toFixed(2)} · $${amount.toFixed(2)}`);return;
+  }
+  if(type==='sellAll'){
+    assertActive();if(!p.drawn)drawFor(p);if(!p.holdings.some(count=>count>0))throw Error('Dein Depot enthält keine Aktien');
+    let total=0,shares=0;for(let j=0;j<g.stocks.length;j++){const count=p.holdings[j];if(!count)continue;total=money(total+sell(j,count));shares+=count;p.trades=[...(p.trades||[]),{round:g.round}]}
+    halt();log(`${p.name} verkauft das gesamte Depot: ${shares} Aktien für $${total.toFixed(2)}`);return;
   }
   if(type==='end'){
     assertActive();if(!p.drawn)drawFor(p);nextTurn();return;
