@@ -5,6 +5,7 @@ import { CardConsole } from "@/components/card-console";
 import { CardPlayOverlay } from "@/components/card-play-overlay";
 import { PenaltyOverlay } from "@/components/penalty-overlay";
 import { WinnerOverlay } from "@/components/winner-overlay";
+import { PendingActionOverlay } from "@/components/pending-action-overlay";
 
 export const metadata: Metadata = {
   title: "Stox Clash Online",
@@ -25,7 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <body className="antialiased">{children}<CardConsole /><GameEventOverlay /><CardPlayOverlay /><PenaltyOverlay /><WinnerOverlay /></body>
+      <body className="antialiased">{children}<CardConsole /><GameEventOverlay /><CardPlayOverlay /><PenaltyOverlay /><PendingActionOverlay /><WinnerOverlay /></body>
     </html>
   );
 }
