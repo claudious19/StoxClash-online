@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {cardData,maxBuyableShares,type CardId,type Game} from '@/lib/game';
+import {availableShares,cardData,maxBuyableShares,type CardId,type Game} from '@/lib/game';
 
 type View=Omit<Game,'players'>&{players:(Omit<Game['players'][number],'token'>)[];me:string};
 type Session={pin:string;token:string};
@@ -13,9 +13,9 @@ export function PendingActionOverlay(){
   const send=async(body:Record<string,unknown>)=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as Session;setBusy(true);const response=await fetch('/api/game',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:session.pin,token:session.token,...body})});const result=await response.json() as {game?:View;error?:string};if(!response.ok)throw Error(result.error||'Aktion fehlgeschlagen');if(result.game)setGame(result.game)}catch(error){window.alert(error instanceof Error?error.message:'Aktion fehlgeschlagen')}finally{setBusy(false)}};
   if(!game?.pause)return null;
   const me=game.players.find(player=>player.id===game.me),market=game.pendingMarket,isMine=(market?.playerId||game.pause.playerId)===game.me,penalty=me?.pendingPenalty;
-  const pendingCard=market?.card,selectedStock=game.stocks[stock],available=selectedStock?(selectedStock.supply??game.total)-game.players.reduce((sum,player)=>sum+player.holdings[stock],0):0;
+  const pendingCard=market?.card,selectedStock=game.stocks[stock],available=selectedStock?availableShares(game,stock):0;
   const maxBuy=me&&selectedStock?maxBuyableShares(me.cash,selectedStock.price,available,me.nextOrderBonus):0;
-  const maxSell=!me?0:pendingCard==='block-trade'?Math.min(5,me.holdings[stock]):pendingCard==='panikverkauf'?Math.min(10,me.holdings[stock]):0;
+  const maxSell=!me?0:pendingCard==='block-trade'?Math.max(0,Math.min(5,me.holdings[stock])):pendingCard==='panikverkauf'?Math.max(0,Math.min(10,me.holdings[stock])):0;
   const marketQty=pendingCard==='kurssteigerung'?maxBuy:maxSell;
   const submitMarket=()=>send({type:'resolveMarket',stock,qty});
   const title=isMine?(market?`${cardData[market.card].title}: Entscheidung erforderlich`:`${penalty?cardData[penalty].title:'Strafe'} abschliessen`):'Spiel pausiert';

@@ -34,7 +34,13 @@ export type Stock={symbol:string;name:string;price:number;previous:number;runnin
 export const TURN_DURATION_MS=60_000;
 export const EVENT_CHANCE_PER_TURN=.2;
 export type Game={pin:string;host:string;players:Player[];stocks:Stock[];round:number;turn:number;deck:number;started:boolean;finished:boolean;cancelled?:boolean;winnerIds?:string[];finishedAt?:number;eventDue:boolean;total:number;lastTick:number;turnEndsAt?:number;lastSpin?:number;lastSpinAt?:number;lastCardPlay?:{card:CardId;player:string;playerId:string;choice?:string;auto?:boolean;time:number};lastPenalty?:{card:CardId;player:string;playerId:string;reason?:string;time:number};pendingMarket?:{card:CardId;playerId:string;drawsRemaining:number};pause?:{reason:'penalty'|'market';playerId:string;remainingTurnMs?:number;running:boolean[]};log:{text:string;time:number}[]};
+export type ShareMarket={stocks:Pick<Stock,'supply'>[];total:number;players:{holdings:number[]}[]};
 export const money=(n:number)=>Math.round(n*100)/100;
+export const availableShares=(market:ShareMarket,stockIndex:number)=>{
+  const supply=market.stocks[stockIndex]?.supply??market.total;
+  const held=market.players.reduce((sum,player)=>sum+Math.max(0,Number(player.holdings[stockIndex])||0),0);
+  return Math.max(0,supply-held);
+};
 export function effectTextForViewer(text:string,playerName:string,isActor:boolean){
   if(isActor)return text;
   const possessive=`${playerName}s`;
@@ -80,7 +86,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   const drawFor=(player:Player,count=1)=>{for(let draw=0;draw<count&&g.deck>0;draw++){const card=random(drawCards);g.deck--;if(marketCards.includes(card)){player.drawn=true;activateMarketCard(player,card,count-draw-1);log(`${player.name} zieht ${cardData[card].title} · Marktkartenentscheidung offen`);return}else player.hand=[...(player.hand||[]),card]}player.drawn=true;log(`${player.name} zieht ${count===1?'eine Karte':count+' Karten'} · ${g.deck} verbleiben`)};
   const applyEconomicEvent=()=>{halt();const n=selectEconomicEvent(),event=eventData[n];g.stocks.forEach((s,j)=>{const raw=s.price*event.changes[j]/100;const delta=event.changes[j]<0?Math.min(raw,event.minimum[j]):Math.max(raw,event.minimum[j]);record(s,s.price+delta)});g.lastSpin=n;g.lastSpinAt=Date.now();g.eventDue=false;log(`Wirtschaftsevent ${n}: ${event.title}`)};
   const validateQty=(n:number,max=10000)=>{if(!Number.isInteger(n)||n<0||n>max)throw Error('Ungültige Stückzahl')};
-  const availability=(j:number)=>(g.stocks[j].supply??g.total)-g.players.reduce((sum,x)=>sum+x.holdings[j],0);
+  const availability=(j:number)=>availableShares(g,j);
   const pauseGame=(reason:'penalty'|'market',player:Player)=>{if(g.pause)return;g.pause={reason,playerId:player.id,remainingTurnMs:g.turnEndsAt===undefined?undefined:Math.max(0,g.turnEndsAt-Date.now()),running:g.stocks.map(stock=>stock.running)};g.turnEndsAt=undefined;g.stocks.forEach(stock=>stock.running=false);log(`Spiel pausiert: ${player.name} muss ${reason==='penalty'?'die Strafkarte abschliessen':'die Marktkarte entscheiden'}`)};
   const resumeGame=()=>{const pause=g.pause;if(!pause)return;g.pause=undefined;g.stocks.forEach((stock,index)=>stock.running=Boolean(pause.running[index]));g.lastTick=Date.now();g.turnEndsAt=Date.now()+(pause.remainingTurnMs===undefined?TURN_DURATION_MS:pause.remainingTurnMs);log('Spiel fortgesetzt')};
   const applyPenalty=(target:Player,card:CardId,reason?:string)=>{
@@ -136,7 +142,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
   }
   if(type==='sellAll'){
     assertActive();if(!p.drawn)drawFor(p);if(!p.holdings.some(count=>count>0))throw Error('Dein Depot enthält keine Aktien');
-    let total=0,shares=0;for(let j=0;j<g.stocks.length;j++){const count=p.holdings[j];if(!count)continue;total=money(total+sell(j,count));shares+=count;p.trades=[...(p.trades||[]),{round:g.round}]}
+    let total=0,shares=0;for(let j=0;j<g.stocks.length;j++){const count=p.holdings[j];if(count<=0)continue;total=money(total+sell(j,count));shares+=count;p.trades=[...(p.trades||[]),{round:g.round}]}
     halt();log(`${p.name} verkauft das gesamte Depot: ${shares} Aktien für $${total.toFixed(2)}`);return;
   }
   if(type==='end'){
@@ -165,8 +171,8 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     else if(card==='stop-loss')p.hedge=true;
     else if(card==='short-squeeze'){for(const other of g.players.filter(x=>x.id!==p.id)){const eligible=other.holdings.map((q,j)=>q>0?j:-1).filter(j=>j>=0);if(eligible.length){const j=random(eligible);other.holdings[j]--;grantShare(p,j,'Short Squeeze')}}}
     else if(card==='verkaufswelle'){validateQty(qty,10);if(qty>p.holdings[i])throw Error('Nicht genug Aktien');sell(i,qty)}
-    else if(card==='rebalancing'){if(!p.holdings[i])throw Error('Keine Aktie dieser Firma');p.holdings[i]--;const eligible=g.stocks.map((_,j)=>j).filter(j=>j!==i&&availability(j)>0);if(eligible.length)grantShare(p,random(eligible),'Rebalancing')}
-    else if(card==='dividenden-trick')p.cash=money(p.cash+Math.min(1000,p.holdings[i]*200));
+    else if(card==='rebalancing'){if(p.holdings[i]<=0)throw Error('Keine Aktie dieser Firma');const eligible=g.stocks.map((_,j)=>j).filter(j=>j!==i&&availability(j)>0);if(!eligible.length)throw Error('Keine andere Aktie verfügbar');p.holdings[i]--;grantShare(p,random(eligible),'Rebalancing')}
+    else if(card==='dividenden-trick')p.cash=money(p.cash+Math.min(1000,Math.max(0,p.holdings[i])*200));
     else if(card==='liquiditaetsspritze')p.cash=money(p.cash+1000);
     else if(card==='preisanker')p.nextOrderBonus=true;
     else if(card==='gebotsschlacht'){if(availability(i)<1)throw Error('Keine Aktie verfügbar');grantShare(p,i,'Gebotsschlacht')}
@@ -174,8 +180,8 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     else if(card==='kartenverzicht')g.players.filter(x=>x.id!==p.id).forEach(x=>{if(x.hand?.length)x.hand.splice(Math.floor(Math.random()*x.hand.length),1)});
     else if(card==='cashback'){const count=(p.cardPlays||[]).filter(x=>x.round===g.round).length;p.cash=money(p.cash+Math.min(900,count*300))}
     else if(card==='stiller-teilhaber'){const richest=[...g.players].filter(x=>x.id!==p.id).sort((a,b)=>b.cash-a.cash)[0];if(richest){const amount=Math.min(500,Math.max(0,richest.cash));richest.cash=money(richest.cash-amount);p.cash=money(p.cash+amount)}}
-    else if(card==='dividendenwelle')p.cash=money(p.cash+p.holdings.reduce((sum,value)=>sum+value,0)*100);
-    else if(card==='buyback-bonus'){if(choice==='buyback'){if(!p.holdings[i])throw Error('Du besitzt keine Aktie dieser Firma');record(stock,stock.price*1.1)}else if(choice==='bonus')drawFor(p,2);else throw Error('Option wählen')}
+    else if(card==='dividendenwelle')p.cash=money(p.cash+p.holdings.reduce((sum,value)=>sum+Math.max(0,value),0)*100);
+    else if(card==='buyback-bonus'){if(choice==='buyback'){if(p.holdings[i]<=0)throw Error('Du besitzt keine Aktie dieser Firma');record(stock,stock.price*1.1)}else if(choice==='bonus')drawFor(p,2);else throw Error('Option wählen')}
     else if(card==='anreiz-audit'){if(choice==='anreiz')p.cash=money(p.cash+800);else if(choice==='audit'){if(target?.hand?.length)target.hand.splice(Math.floor(Math.random()*target.hand.length),1)}else throw Error('Option wählen')}
     else if(card==='hedge-hebel'){if(choice==='hedge')p.hedge=true;else if(choice==='hebel'){p.cash=money(p.cash+1000);p.hebelDebt=(p.hebelDebt||0)+500}else throw Error('Option wählen')}
     halt();const index=p.hand!.indexOf(card);p.hand!.splice(index,1);p.cardPlays=[...(p.cardPlays||[]),{round:g.round}];g.lastCardPlay={card,player:p.name,playerId:p.id,choice:choice||undefined,time:Date.now()};log(`${p.name} spielt ${cardData[card].title}`);return;
