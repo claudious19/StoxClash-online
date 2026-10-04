@@ -201,6 +201,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     if(g.eventDue){applyEconomicEvent();resumeMarket();drawFor(g.players[g.turn]);startTimer();return}
     if(!g.eventDue&&!g.turnEndsAt){startTimer();return}
     if(!g.eventDue&&g.turnEndsAt&&Date.now()>=g.turnEndsAt){nextTurn(true);return}
+    if(!g.stocks.some(stock=>stock.running)){if(Date.now()-g.lastTick>=3000){resumeMarket();log('Kursüberwachung: eingefrorene Kurse automatisch neu gestartet')}return}
     if(Date.now()-g.lastTick<1950||!g.stocks.some(s=>s.running))return;
     g.lastTick=Date.now();g.stocks.forEach((s,j)=>{if(!s.running)return;const available=Math.max(1,availability(j));const scarcity=Math.min(2,1+Math.log10(30/available));record(s,s.price*(1+(Math.random()*4-2)*scarcity/100))});return;
   }
