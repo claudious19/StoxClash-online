@@ -123,7 +123,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     if(g.started&&!g.finished&&index===oldTurn){if(g.deck===0)finishGame();else{const next=g.players[g.turn];if(!next.drawn)drawFor(next);startTimer();log(`${next.name} ist jetzt am Zug`)}}
     return;
   }
-  if(type==='start'){if(!host||g.started||g.players.length<2)throw Error('Mindestens zwei Spieler nötig');g.started=true;g.total=30+Math.max(0,g.players.length-4)*7;log('Das Spiel beginnt');drawFor(g.players[0]);startTimer();return}
+  if(type==='start'){if(!host||g.started||g.players.length<2)throw Error('Mindestens zwei Spieler nötig');g.started=true;g.total=30+Math.max(0,g.players.length-4)*7;resumeMarket();log('Das Spiel beginnt');drawFor(g.players[0]);startTimer();return}
   if(type==='draw'){
     assertActive();if(p.drawn||g.deck<=0)throw Error('Keine Karte verfügbar');
     drawFor(p);return;
