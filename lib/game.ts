@@ -170,7 +170,7 @@ export function act(g:Game,token:string,input:Record<string,unknown>){
     else if(card==='liquiditaetsspritze')p.cash=money(p.cash+1000);
     else if(card==='preisanker')p.nextOrderBonus=true;
     else if(card==='gebotsschlacht'){if(availability(i)<1)throw Error('Keine Aktie verfügbar');grantShare(p,i,'Gebotsschlacht')}
-    else if(card==='zwangsverkauf'){for(let k=0;k<2;k++){const eligible=target!.holdings.map((q,j)=>q>0?j:-1).filter(j=>j>=0);if(!eligible.length)break;target!.holdings[random(eligible)]--}}
+    else if(card==='zwangsverkauf'){const eligible=target!.holdings.map((q,j)=>q>0?j:-1).filter(j=>j>=0);for(let k=0;k<2&&eligible.length;k++){target!.holdings[random(eligible)]--}}
     else if(card==='kartenverzicht')g.players.filter(x=>x.id!==p.id).forEach(x=>{if(x.hand?.length)x.hand.splice(Math.floor(Math.random()*x.hand.length),1)});
     else if(card==='cashback'){const count=(p.cardPlays||[]).filter(x=>x.round===g.round).length;p.cash=money(p.cash+Math.min(900,count*300))}
     else if(card==='stiller-teilhaber'){const richest=[...g.players].filter(x=>x.id!==p.id).sort((a,b)=>b.cash-a.cash)[0];if(richest){const amount=Math.min(500,Math.max(0,richest.cash));richest.cash=money(richest.cash-amount);p.cash=money(p.cash+amount)}}
