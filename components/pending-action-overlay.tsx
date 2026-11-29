@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
+import {InsiderDecision} from './insider-decision';
 import {cardData,type Game} from '@/lib/game';
 
 type View=Omit<Game,'players'>&{players:(Omit<Game['players'][number],'token'>)[];me:string};
@@ -12,6 +13,7 @@ export function PendingActionOverlay(){
   useEffect(()=>{if(game?.pendingEvent){setStock(0);setChoice('');setDiscardIndex(-1)}},[game?.pendingEvent?.card,game?.pendingEvent?.playerId]);
   const send=async(body:Record<string,unknown>)=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as Session;setBusy(true);const response=await fetch('/api/game',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:session.pin,token:session.token,...body})});const result=await response.json() as {game?:View;error?:string};if(!response.ok)throw Error(result.error||'Aktion fehlgeschlagen');if(result.game)setGame(result.game)}catch(error){window.alert(error instanceof Error?error.message:'Aktion fehlgeschlagen')}finally{setBusy(false)}};
   if(!game?.pause)return null;
+  if(game.pause.reason==='insider'&&game.pendingInsider)return <InsiderDecision key={game.pendingInsider.playerId} cards={game.pendingInsider.cards} owner={game.players.find(player=>player.id===game.pendingInsider?.playerId)?.name||'Ein Spieler'} isMine={game.pendingInsider.playerId===game.me} busy={busy} onConfirm={order=>send({type:'resolveInsider',order})}/>;
   const me=game.players.find(player=>player.id===game.me),event=game.pendingEvent,isMine=(event?.playerId||game.pause.playerId)===game.me,penalty=me?.pendingPenalty;
   const title=isMine?(event?`${cardData[event.card].title}: Auswahl erforderlich`:`${penalty?cardData[penalty].title:'Strafe'} abschliessen`):'Spiel pausiert';
   const submitEvent=()=>send({type:'resolveEvent',stock,choice,discardIndex});

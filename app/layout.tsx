@@ -10,9 +10,6 @@ import { PendingActionOverlay } from "@/components/pending-action-overlay";
 export const metadata: Metadata = {
   title: "Stox Clash Online",
   description: "Das digitale Börsenspiel mit Game-PIN, Markt und gemeinsamer Buchhaltung.",
-  other: {
-    "codex-preview": "development",
-  },
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

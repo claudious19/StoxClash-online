@@ -5,7 +5,7 @@ import {cardData,marketCards,type CardCategory,type CardId,type Game} from '@/li
 
 type View=Omit<Game,'players'>&{players:(Omit<Game['players'][number],'token'>)[];me:string};
 type Session={pin:string;token:string};
-const cardImage=(card:CardId)=>marketCards.includes(card)?`/cards/${encodeURIComponent(cardData[card].image)}.webp`:`/extra-cards/${encodeURIComponent(cardData[card].image)}`;
+const cardImage=(card:CardId)=>marketCards.includes(card)?`/cards/${encodeURIComponent(cardData[card].image)}.webp`:`/extra-cards/${cardData[card].image.split('/').map(encodeURIComponent).join('/')}`;
 const cardTheme:Record<CardCategory,string>={Markt:'market',Aktion:'action',Bonus:'bonus',Ereignis:'event',Dual:'dual',Strafe:'penalty'};
 
 export function CardConsole(){
