@@ -1,3 +1,4 @@
+const withBase=(path:string)=>(process.env.NEXT_PUBLIC_BASE_PATH||'')+path;
 export const companies = [
   ['NVS','Novartis'],['GOOGL','Alphabet'],['MBG','Mercedes-Benz Group'],['RHM','Rheinmetall'],['NESN','Nestlé'],['NVDA','NVIDIA']
 ] as const;
@@ -48,7 +49,7 @@ export const publicCardText:Record<string,string>={
   'hedge-hebel:hebel':'{name} erhält 1000 $ sofort und zahlt 500 $ am Rundenende zurück.',
 };
 const encodePath=(path:string)=>path.split('/').map(encodeURIComponent).join('/');
-export const cardImageUrl=(card:CardId)=>marketCards.includes(card)?`/cards/${encodeURIComponent(cardData[card].image)}.webp`:`/extra-cards/${encodePath(cardData[card].image)}`;
+export const cardImageUrl=(card:CardId)=>marketCards.includes(card)?`${withBase('/cards/')}${encodeURIComponent(cardData[card].image)}.webp`:`${withBase('/extra-cards/')}${encodePath(cardData[card].image)}`;
 export const marketCards:CardId[]=['block-trade','kurskorrektur','kurssteigerung','panikverkauf'];
 // Modern-Aktionskarten: ersetzen die bisherigen Extra-Karten im Nachziehstapel
 export const actionCards:CardId[]=['insider','stop-loss','liquiditaetsspritze','preisanker','kartenverzicht'];

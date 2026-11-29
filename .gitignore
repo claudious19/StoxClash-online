@@ -44,3 +44,12 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# Firebase / GitHub Pages
+/out/
+.firebase/
+*-debug.log
+
+# lokal
+/.claude/
+*.tsbuildinfo

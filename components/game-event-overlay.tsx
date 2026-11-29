@@ -1,4 +1,5 @@
 'use client';
+import {apiFetch} from '@/lib/local-api';
 
 import {useEffect, useRef, useState} from 'react';
 import {eventData} from '@/lib/game';
@@ -19,7 +20,7 @@ export function GameEventOverlay(){
       const session=readSession();
       if(!session?.pin||!session.token)return;
       try{
-        const response=await fetch(`/api/game?pin=${session.pin}&token=${session.token}`,{cache:'no-store'});
+        const response=await apiFetch(`/api/game?pin=${session.pin}&token=${session.token}`,{cache:'no-store'});
         if(!response.ok)return;
         const next=await response.json() as EventState;
         if(!active)return;

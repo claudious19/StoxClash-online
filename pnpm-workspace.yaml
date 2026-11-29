@@ -5,10 +5,11 @@ trustLockfile: false
 strictDepBuilds: true
 allowBuilds:
   esbuild: true
+  '@firebase/util': false
+  protobufjs: false
   fsevents: true
   sharp: true
   unrs-resolver: true
-  workerd: true
 storeDir: ${SITES_PNPM_SHARED_STORE:-.sites-runtime/pnpm-store}
 cacheDir: ${SITES_PNPM_SHARED_STORE:-.sites-runtime/pnpm-store}/policy-cache
 enableGlobalVirtualStore: false
@@ -17,5 +18,3 @@ packageImportMethod: auto
 # The explicit installer owns dependency setup, including restored workspaces.
 verifyDepsBeforeRun: false
 optimisticRepeatInstall: false
-overrides:
-  miniflare>sharp: 0.35.4

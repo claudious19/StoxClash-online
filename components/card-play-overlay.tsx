@@ -1,4 +1,5 @@
 'use client';
+import {apiFetch} from '@/lib/local-api';
 
 import {useEffect,useRef,useState} from 'react';
 import {cardData,cardImageUrl,effectTextForViewer,type CardId} from '@/lib/game';
@@ -10,7 +11,7 @@ const BANNER_MS=7000;
 export function CardPlayOverlay(){
   const [played,setPlayed]=useState<Played|null>(null);const seen=useRef<number|undefined>(undefined);const ready=useRef(false);const timer=useRef<number|undefined>(undefined);
   const [me,setMe]=useState('');
-  useEffect(()=>{let active=true;const poll=async()=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as {pin?:string;token?:string};if(!session?.pin||!session.token)return;const response=await fetch(`/api/game?pin=${session.pin}&token=${session.token}`,{cache:'no-store'});if(!response.ok)return;const game=await response.json() as {lastCardPlay?:Played;me:string};const next=game.lastCardPlay;if(!active)return;setMe(game.me);if(!ready.current){ready.current=true;seen.current=next?.time;return}if(next&&next.time!==seen.current){seen.current=next.time;setPlayed(next);window.clearTimeout(timer.current);timer.current=window.setTimeout(()=>setPlayed(null),BANNER_MS)}}catch{}};poll();const id=window.setInterval(poll,1000);return()=>{active=false;window.clearInterval(id);window.clearTimeout(timer.current)}},[]);
+  useEffect(()=>{let active=true;const poll=async()=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as {pin?:string;token?:string};if(!session?.pin||!session.token)return;const response=await apiFetch(`/api/game?pin=${session.pin}&token=${session.token}`,{cache:'no-store'});if(!response.ok)return;const game=await response.json() as {lastCardPlay?:Played;me:string};const next=game.lastCardPlay;if(!active)return;setMe(game.me);if(!ready.current){ready.current=true;seen.current=next?.time;return}if(next&&next.time!==seen.current){seen.current=next.time;setPlayed(next);window.clearTimeout(timer.current);timer.current=window.setTimeout(()=>setPlayed(null),BANNER_MS)}}catch{}};poll();const id=window.setInterval(poll,1000);return()=>{active=false;window.clearInterval(id);window.clearTimeout(timer.current)}},[]);
   if(!played)return null;
   const card=cardData[played.card],isMe=played.playerId===me,choice=card.choices?.find(item=>item.id===played.choice)?.label;
   const description=played.summary||effectTextForViewer(choice||card.description,played.player,isMe);

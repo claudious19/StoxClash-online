@@ -1,4 +1,5 @@
 'use client';
+import {apiFetch} from '@/lib/local-api';
 
 import {useEffect,useState} from 'react';
 import {cardData,type Game} from '@/lib/game';
@@ -8,9 +9,9 @@ type Session={pin:string;token:string};
 
 export function PendingActionOverlay(){
   const [game,setGame]=useState<View|null>(null),[stock,setStock]=useState(0),[choice,setChoice]=useState(''),[discardIndex,setDiscardIndex]=useState(-1),[discard,setDiscard]=useState<number[]>([]),[busy,setBusy]=useState(false);
-  useEffect(()=>{let active=true;const refresh=async()=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as Session|null;if(!session?.pin||!session.token){if(active)setGame(null);return}const response=await fetch(`/api/game?pin=${session.pin}&token=${session.token}`,{cache:'no-store'});if(response.ok&&active)setGame(await response.json() as View)}catch{}};refresh();const id=window.setInterval(refresh,1000);window.addEventListener('stox-session-changed',refresh);return()=>{active=false;window.clearInterval(id);window.removeEventListener('stox-session-changed',refresh)}},[]);
+  useEffect(()=>{let active=true;const refresh=async()=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as Session|null;if(!session?.pin||!session.token){if(active)setGame(null);return}const response=await apiFetch(`/api/game?pin=${session.pin}&token=${session.token}`,{cache:'no-store'});if(response.ok&&active)setGame(await response.json() as View)}catch{}};refresh();const id=window.setInterval(refresh,1000);window.addEventListener('stox-session-changed',refresh);return()=>{active=false;window.clearInterval(id);window.removeEventListener('stox-session-changed',refresh)}},[]);
   useEffect(()=>{if(game?.pendingEvent){setStock(0);setChoice('');setDiscardIndex(-1)}},[game?.pendingEvent?.card,game?.pendingEvent?.playerId]);
-  const send=async(body:Record<string,unknown>)=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as Session;setBusy(true);const response=await fetch('/api/game',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:session.pin,token:session.token,...body})});const result=await response.json() as {game?:View;error?:string};if(!response.ok)throw Error(result.error||'Aktion fehlgeschlagen');if(result.game)setGame(result.game)}catch(error){window.alert(error instanceof Error?error.message:'Aktion fehlgeschlagen')}finally{setBusy(false)}};
+  const send=async(body:Record<string,unknown>)=>{try{const session=JSON.parse(sessionStorage.getItem('stox-session')||'null') as Session;setBusy(true);const response=await apiFetch('/api/game',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:session.pin,token:session.token,...body})});const result=await response.json() as {game?:View;error?:string};if(!response.ok)throw Error(result.error||'Aktion fehlgeschlagen');if(result.game)setGame(result.game)}catch(error){window.alert(error instanceof Error?error.message:'Aktion fehlgeschlagen')}finally{setBusy(false)}};
   if(!game?.pause)return null;
   const me=game.players.find(player=>player.id===game.me),event=game.pendingEvent,isMine=(event?.playerId||game.pause.playerId)===game.me,penalty=me?.pendingPenalty;
   const title=isMine?(event?`${cardData[event.card].title}: Auswahl erforderlich`:`${penalty?cardData[penalty].title:'Strafe'} abschliessen`):'Spiel pausiert';

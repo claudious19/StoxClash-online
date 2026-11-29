@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { withBase } from "@/lib/base-path";
 import { GameEventOverlay } from "@/components/game-event-overlay";
 import { CardConsole } from "@/components/card-console";
 import { CardPlayOverlay } from "@/components/card-play-overlay";
@@ -9,17 +10,17 @@ import { PendingActionOverlay } from "@/components/pending-action-overlay";
 import { SurrenderOverlay } from "@/components/surrender-overlay";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://stox-clash-online.claudious05.chatgpt.site"),
+  metadataBase: new URL("https://claudious19.github.io"),
   title: "Stox Clash Online",
   description: "Das digitale Börsenspiel mit Game-PIN, Markt und gemeinsamer Buchhaltung.",
   icons: {
-    icon: "/favicon.png",
-    shortcut: "/favicon.png",
-    apple: "/apple-icon.png",
+    icon: withBase("/favicon.png"),
+    shortcut: withBase("/favicon.png"),
+    apple: withBase("/apple-icon.png"),
   },
   openGraph: {
     title: "Stox Clash Online",
-    images: ["/stox-clash-logo.jpg"],
+    images: [withBase("/stox-clash-logo.jpg")],
   },
 };
 

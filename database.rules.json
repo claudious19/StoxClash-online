@@ -1,0 +1,39 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "games": {
+      "$pin": {
+        ".read": "auth != null && $pin.matches(/^[0-9]{6}$/)",
+        ".write": "auth != null && $pin.matches(/^[0-9]{6}$/) && ((!data.exists() && newData.exists() && newData.child('meta/revision').val() === 0 && newData.child('members/' + auth.uid).val() === true) || (data.exists() && !newData.exists() && data.child('members/' + auth.uid).val() === true && (data.child('meta/finished').val() === true || data.child('meta/players').val() <= 1)) || (data.exists() && newData.exists() && newData.child('meta/revision').val() === data.child('meta/revision').val() + 1 && (data.child('members/' + auth.uid).val() === true || (data.child('meta/started').val() === false && data.child('meta/finished').val() === false && data.child('meta/players').val() < 12 && newData.child('members/' + auth.uid).val() === true))))",
+        ".validate": "newData.hasChildren(['meta', 'members', 'state'])",
+        "meta": {
+          ".validate": "newData.hasChildren(['revision', 'updatedAt', 'started', 'finished', 'players'])",
+          "revision": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "updatedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 5000 && newData.val() >= now - 60000" },
+          "started": { ".validate": "newData.isBoolean() && (data.val() !== true || newData.val() === true)" },
+          "finished": { ".validate": "newData.isBoolean() && (data.val() !== true || newData.val() === true)" },
+          "players": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 12" },
+          "$other": { ".validate": false }
+        },
+        "members": {
+          "$uid": { ".validate": "newData.val() === true && (data.exists() || $uid === auth.uid)" }
+        },
+        "state": { ".validate": "newData.isString() && newData.val().length < 200000" },
+        "$other": { ".validate": false }
+      }
+    },
+    "presence": {
+      "$pin": {
+        ".read": "auth != null && root.child('games/' + $pin + '/members/' + auth.uid).val() === true",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['conn', 'at']) && newData.child('conn').isString() && newData.child('conn').val().length <= 64 && newData.child('at').val() === now",
+          "conn": { ".validate": true },
+          "at": { ".validate": true },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}
