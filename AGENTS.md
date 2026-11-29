@@ -13,7 +13,8 @@ GitHub gepusht (`origin/main`). GitHub `main` ist die Quelle für den Code.
 
 Wenn ich sage „lade hoch“, „veröffentliche“, „deploy“, „bring es auf Sites“ oder
 „nimm die lokalen Änderungen“: **immer den Skill `deploy-stox-clash` verwenden**
-(`.agents/skills/deploy-stox-clash/SKILL.md`). Das ist **keine** Programmieraufgabe:
+(persönlicher Codex-Skill unter `~/.codex/skills/deploy-stox-clash/SKILL.md`;
+im Projekt selbst ist `.agents/` von der Sites-Vorlage ausgeschlossen). Das ist **keine** Programmieraufgabe:
 
 - Beim Veröffentlichen keinen Code ändern, nichts nachbauen, keine Fehler selbst beheben.
 - Eigene, von mir bestellte Änderungen aus diesem Gespräch erst nach meinem OK
