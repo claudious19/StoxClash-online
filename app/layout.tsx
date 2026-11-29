@@ -9,11 +9,17 @@ import { PendingActionOverlay } from "@/components/pending-action-overlay";
 import { SurrenderOverlay } from "@/components/surrender-overlay";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://stox-clash-online.claudious05.chatgpt.site"),
   title: "Stox Clash Online",
   description: "Das digitale Börsenspiel mit Game-PIN, Markt und gemeinsamer Buchhaltung.",
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/apple-icon.png",
+  },
+  openGraph: {
+    title: "Stox Clash Online",
+    images: ["/stox-clash-logo.jpg"],
   },
 };
 
