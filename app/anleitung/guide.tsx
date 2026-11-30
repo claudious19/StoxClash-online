@@ -13,8 +13,39 @@ const groups:{id:string;label:string;when:string;cards:CardId[]}[]=[
   {id:'ereignis',label:'Ereignis',when:'Wirkt sofort beim Ziehen',cards:eventCards},
   {id:'strafe',label:'Strafe',when:'Zufällig, wenn du 50 % einer Firma überschreitest',cards:penaltyCards},
 ];
-// Die Firma wird beim Skandal ausgelost; der Kartentext nennt eine Auswahl, die es nicht gibt.
-const effect=(card:CardId)=>card==='skandal'?'Der Kurs einer zufälligen Firma sinkt um 20 %.':cardData[card].description.split(' Grund: ')[0];
+// Kurzform der Karteneffekte, passend zu act() in lib/game.ts. Fehlt eine Karte, erscheint ihr Kartentext.
+type Effect={value:string;name?:string;text:string;tone?:'up'|'down'};
+type Effects={list:Effect[];either?:boolean;note?:string};
+const protection:Effect={value:'1× Schutz',text:'vor Margin Call oder Luxusuhr'};
+const effects:Partial<Record<CardId,Effects>>={
+  'block-trade':{list:[{value:'Bis zu 5',text:'Aktien einer Firma verkaufen'},{value:'+2 Aktien',text:'von zufälligen Firmen erhalten',tone:'up'}]},
+  kurskorrektur:{list:[{value:'Ø 3 Werte',text:'Kurs einer Firma wird zum Schnitt der letzten drei'}]},
+  kurssteigerung:{list:[{value:'+5 %',text:'auf den Kurs einer Firma',tone:'up'},{value:'Dann kaufen',text:'zum neuen Kurs der Firma'}]},
+  panikverkauf:{list:[{value:'−5 %',text:'auf den Kurs einer Firma',tone:'down'},{value:'Dann verkaufen',text:'zum neuen Kurs der Firma'}]},
+  insider:{list:[{value:'3 Karten',text:'oben im Stapel ansehen und neu ordnen'}]},
+  'stop-loss':{list:[protection]},
+  liquiditaetsspritze:{list:[{value:'+$1’000',text:'für dich aus der Bank',tone:'up'}]},
+  preisanker:{list:[{value:'−10 %',text:'auf deinen nächsten Kauf',tone:'up'},{value:'+10 %',text:'auf deinen nächsten Verkauf',tone:'up'}],either:true,note:'In diesem Zug, max. $1’000 Vorteil'},
+  kartenverzicht:{list:[{value:'−1 Karte',text:'für alle anderen Spieler',tone:'down'}]},
+  cashback:{list:[{value:'+$300',text:'je Karte, die du diese Runde gespielt hast',tone:'up'}],note:'Höchstens $1’800'},
+  'stiller-teilhaber':{list:[{value:'+$500',text:'vom Mitspieler mit dem meisten Bargeld',tone:'up'}]},
+  dividendenwelle:{list:[{value:'+$100',text:'für jede Aktie in deinem Depot',tone:'up'}]},
+  'buyback-bonus':{list:[{name:'Buyback',value:'+10 %',text:'auf den Kurs einer Firma in deinem Depot',tone:'up'},{name:'Bonus',value:'+2 Karten',text:'vom Stapel ziehen',tone:'up'}],either:true},
+  'anreiz-audit':{list:[{name:'Anreiz',value:'+$800',text:'für dich aus der Bank',tone:'up'},{name:'Audit',value:'−1 Karte',text:'für einen Spieler deiner Wahl',tone:'down'}],either:true},
+  'hedge-hebel':{list:[{...protection,name:'Hedge'},{name:'Hebel',value:'+$1’000',text:'sofort, dafür −$500 am Rundenende',tone:'up'}],either:true},
+  bullenmarkt:{list:[{value:'+10 %',text:'auf die Kurse aller Firmen',tone:'up'}]},
+  baerenmarkt:{list:[{value:'−10 %',text:'auf die Kurse aller Firmen',tone:'down'}]},
+  'margin-call':{list:[{value:'−1 Karte',text:'aus deiner Hand, du wählst',tone:'down'},{value:'−$800',text:'von deinem Bargeld',tone:'down'}],either:true},
+  grossmutter:{list:[{value:'+2 Aktien',text:'von zufälligen Firmen erhalten',tone:'up'}]},
+  zinsentscheid:{list:[{value:'−5 %',text:'auf die Kurse aller Firmen',tone:'down'},{value:'+$500',text:'für dich aus der Bank',tone:'up'}]},
+  luxusuhr:{list:[{value:'−$4’000',text:'von deinem Bargeld',tone:'down'}]},
+  skandal:{list:[{value:'−20 %',text:'auf den Kurs einer zufälligen Firma',tone:'down'}]},
+  compliance:{list:[{value:'−3 Karten',text:'aus deiner Hand, du wählst',tone:'down'}]},
+  liquiditaet:{list:[{value:'3 Runden',text:'darfst du keine Aktien kaufen',tone:'down'}]},
+  steuer:{list:[{value:'−$100',text:'je Handel der letzten zwei Runden',tone:'down'}],note:'Mindestens $100'},
+};
+// Zahl und Einheit bleiben zusammen, damit kein einzelnes Zeichen umbricht.
+const glue=(text:string)=>text.replace(/(\S*\d\S*) (?=\S)/g,'$1\u00a0').replace(/−\$/g,'−\u2060$$');
 const wheelCenters=[0,52.5,105,157.5,210,262.5,300,322.5];
 // Bewusst ohne toLocaleString: Server und Browser liefern für de-CH verschiedene Apostrophe.
 const usd=(n:number)=>'$'+String(n).replace(/\B(?=(\d{3})+$)/g,'’');
@@ -66,7 +97,7 @@ function Cards(){
   return <section id="karten" className="g-section"><h2>Die Karten</h2>
     <div className="g-tabs" role="group" aria-label="Kartenart">{groups.map(item=><button type="button" key={item.id} aria-pressed={item.id===active} onClick={()=>setActive(item.id)}>{item.label}</button>)}</div>
     <p className="g-when" aria-live="polite">{group.when}</p>
-    <ul className="g-cards">{group.cards.map(card=><li key={card}><img src={guideImageUrl(card)} alt="" width={200} height={200}/><h3>{cardData[card].title}</h3>{cardData[card].choices&&group.id==='dual'?<ul>{cardData[card].choices!.map((option,index)=><li key={option.id}>{index>0&&<em>oder</em>}{option.label}</li>)}</ul>:<p>{effect(card)}</p>}</li>)}</ul>
+    <ul className="g-cards">{group.cards.map(card=>{const info=effects[card];return <li key={card}><img src={guideImageUrl(card)} alt="" width={200} height={200}/><h3>{cardData[card].title}</h3><div className="g-effects">{info?info.list.map((item,index)=><div className="g-effect" key={item.value}>{index>0&&info.either&&<em>oder</em>}<div><b className={item.tone}>{glue(item.value)}</b>{item.name&&<strong>{item.name}</strong>}</div><span>{glue(item.text)}</span></div>):<p>{cardData[card].description}</p>}{info?.note&&<small>{glue(info.note)}</small>}</div></li>})}</ul>
   </section>;
 }
 
