@@ -1,6 +1,7 @@
 'use client';
-import {useState} from 'react';
-import {EVENT_CHANCE_PER_TURN,TURN_DURATION_MS,actionCards,bonusCards,cardData,cardImageUrl,companies,dualCards,eventCards,eventData,marketCards,penaltyCards,type CardId} from '@/lib/game';
+import {useEffect,useState} from 'react';
+import {guideImageUrl,preloadGuideImages} from '@/lib/guide-images';
+import {EVENT_CHANCE_PER_TURN,TURN_DURATION_MS,actionCards,bonusCards,cardData,companies,dualCards,eventCards,eventData,marketCards,penaltyCards,type CardId} from '@/lib/game';
 
 const groups:{id:string;label:string;when:string;cards:CardId[]}[]=[
   {id:'markt',label:'Markt',when:'Aus der Hand spielen',cards:marketCards},
@@ -63,7 +64,7 @@ function Cards(){
   return <section id="karten" className="g-section"><h2>Die Karten</h2>
     <div className="g-tabs" role="group" aria-label="Kartenart">{groups.map(item=><button type="button" key={item.id} aria-pressed={item.id===active} onClick={()=>setActive(item.id)}>{item.label}</button>)}</div>
     <p className="g-when" aria-live="polite">{group.when}</p>
-    <ul className="g-cards">{group.cards.map(card=><li key={card}><img src={cardImageUrl(card)} alt="" loading="lazy" width={200} height={200}/><h3>{cardData[card].title}</h3>{cardData[card].choices&&group.id==='dual'?<ul>{cardData[card].choices!.map((option,index)=><li key={option.id}>{index>0&&<em>oder</em>}{option.label}</li>)}</ul>:<p>{effect(card)}</p>}</li>)}</ul>
+    <ul className="g-cards">{group.cards.map(card=><li key={card}><img src={guideImageUrl(card)} alt="" width={200} height={200}/><h3>{cardData[card].title}</h3>{cardData[card].choices&&group.id==='dual'?<ul>{cardData[card].choices!.map((option,index)=><li key={option.id}>{index>0&&<em>oder</em>}{option.label}</li>)}</ul>:<p>{effect(card)}</p>}</li>)}</ul>
   </section>;
 }
 
@@ -87,6 +88,7 @@ function Finish(){
 }
 
 export function Guide(){
+  useEffect(preloadGuideImages,[]);
   return <main className="app guide"><header className="topbar"><a className="brand" href="/"><img className="brandmark" src="/logo-mark.png" alt=""/><span>STOX <strong>CLASH</strong></span></a><a className="g-back" href="/">Zur Startseite</a></header>
     <div className="g-page"><h1>So spielst du Stox Clash</h1><nav className="g-nav" aria-label="Abschnitte">{jumps.map(([id,label])=><a key={id} href={`#${id}`}>{label}</a>)}</nav>
     <Goal/><Turn/><Market/><Cards/><Events/><Finish/>
