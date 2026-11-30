@@ -9,6 +9,12 @@ const segments=sizes.map((size,index)=>{
   return {number:index+1,center:from+size/2,kind:index<6?'firm':index===6?'boom':'crash',path:`M${point(132,a)}A132 132 0 0 1 ${point(132,b)}L${point(56,b-gap)}A56 56 0 0 0 ${point(56,a+gap)}Z`,rim:`M${point(141,a)}A141 141 0 0 1 ${point(141,b)}`};
 });
 
+// Ablauf bei einem Event: 3,6 s drehen, kurz stehen bleiben, danach die Meldung.
+export const SPIN_MS=4300;
+export const EVENT_MESSAGE_MS=4500;
+// Drehung von 0° aus, mit der das Feld unter dem Zeiger landet.
+export const spinTo=(number:number)=>1440+360-segments[number-1].center;
+
 export function SpinnerWheel({rotation,result}:{rotation:number;result?:number}){
   return <div className="spinner" role="img" aria-label={result?`Event-Rad, Feld ${result}`:'Event-Rad mit acht Feldern'}>
     <svg viewBox="0 0 300 300" className="spinner-wheel" style={{transform:`rotate(${rotation}deg)`}} aria-hidden="true">
