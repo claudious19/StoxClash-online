@@ -1,11 +1,12 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {availableShares,cardData,cardImageUrl,maxBuyableShares,type CardCategory,type CardId,type Game} from '@/lib/game';
+import {availableShares,cardData,maxBuyableShares,type CardCategory,type CardId,type Game} from '@/lib/game';
+import {guideImageUrl} from '@/lib/guide-images';
 
 type View=Omit<Game,'players'>&{players:(Omit<Game['players'][number],'token'>)[];me:string};
 type Session={pin:string;token:string};
-const cardImage=cardImageUrl;
+const cardImage=guideImageUrl;
 const cardTheme:Record<CardCategory,string>={Markt:'market',Aktion:'action',Bonus:'bonus',Ereignis:'event',Dual:'dual',Strafe:'penalty'};
 
 export function CardConsole(){
