@@ -18,5 +18,5 @@
 | Grossmutter schenkt Portfolio | Ereignis | Erhalte 2 zufällige Aktien. Grund: Geschenk erhöht Vermögen. |
 | Luxusuhr gekauft | Ereignis | Zahle 4000 $. Grund: Luxuskauf bindet Kapital. |
 | Margin Call | Ereignis | Gib eine Karte auf oder zahle 800 $. Grund: Nachschusspflicht belastet. |
-| Skandal | Ereignis | Wähle eine Firma: deren Kurs sinkt um 20 %. Grund: Vertrauensverlust. |
+| Skandal | Ereignis | Wähle eine Firma: Der Kurs einer zufälligen Firma sinkt um 20 %. Grund: Vertrauensverlust. |
 | Zinsentscheid | Ereignis | Alle Kurse sinken um 5 %. Du erhältst 500 $. Grund: Zinsänderung verändert Kapitalfluss. |
