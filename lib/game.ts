@@ -1,14 +1,14 @@
 const withBase=(path:string)=>(process.env.NEXT_PUBLIC_BASE_PATH||'')+path;
 export const companies = [
-  ['HLQ','Heilquell'],['FGLX','Fragolux'],['KRST','Karrosta'],['SDRN','Schildorn'],['ALMB','Almbissa'],['TKTA','Taktora']
+  ['MEDI','Pharmaschlange'],['SUCH','Suchfuchs'],['AUTO','Autoross'],['PANZ','Panzerfels'],['FOOD','Suppenhof'],['CHIP','Chiphammer']
 ] as const;
 export const eventData: Record<number,{title:string;description:string;changes:number[]; minimum:number[]}> = {
-  1:{title:'Pharma-Skandal bei Heilquell',description:'Ein schwerwiegender Medikamentenskandal bei Heilquell wurde aufgedeckt.',changes:[-35,2,3,2,-5,4],minimum:[-15,1,1,1,-2,2]},
-  2:{title:'Datenschutzskandal bei Fragolux',description:'Ein massiver Datenschutzverstoss bei Fragolux wurde bekannt.',changes:[3,-30,2,3,2,-8],minimum:[1,-12,1,1,1,-3]},
-  3:{title:'Emissionsskandal bei Karrosta',description:'Ein neuer Abgasskandal bei Karrosta wurde enthüllt.',changes:[2,3,-28,-5,2,4],minimum:[1,1,-10,-2,1,2]},
-  4:{title:'Rüstungsexport-Stopp für Schildorn',description:'Die Regierung stoppt alle Rüstungsexporte von Schildorn.',changes:[2,3,-3,-40,2,4],minimum:[1,1,-1,-20,1,2]},
-  5:{title:'Lebensmittelskandal bei Almbissa',description:'Ein gravierender Lebensmittelskandal bei Almbissa wurde publik.',changes:[-3,3,2,3,-25,4],minimum:[-1,1,1,1,-10,2]},
-  6:{title:'Patentverlust bei Taktora',description:'Taktora verliert wichtige Chip-Patente vor Gericht.',changes:[2,-5,3,2,2,-45],minimum:[1,-2,1,1,1,-25]},
+  1:{title:'Medikamentenskandal bei Pharmaschlange',description:'Ein schwerwiegender Medikamentenskandal bei Pharmaschlange wurde aufgedeckt.',changes:[-35,2,3,2,-5,4],minimum:[-15,1,1,1,-2,2]},
+  2:{title:'Datenschutzskandal bei Suchfuchs',description:'Ein massiver Datenschutzverstoss bei Suchfuchs wurde bekannt.',changes:[3,-30,2,3,2,-8],minimum:[1,-12,1,1,1,-3]},
+  3:{title:'Abgasskandal bei Autoross',description:'Ein neuer Abgasskandal bei Autoross wurde enthüllt.',changes:[2,3,-28,-5,2,4],minimum:[1,1,-10,-2,1,2]},
+  4:{title:'Exportstopp für Panzerfels',description:'Die Regierung stoppt alle Rüstungsexporte von Panzerfels.',changes:[2,3,-3,-40,2,4],minimum:[1,1,-1,-20,1,2]},
+  5:{title:'Lebensmittelskandal bei Suppenhof',description:'Ein gravierender Lebensmittelskandal bei Suppenhof wurde publik.',changes:[-3,3,2,3,-25,4],minimum:[-1,1,1,1,-10,2]},
+  6:{title:'Chip-Patentverlust bei Chiphammer',description:'Chiphammer verliert wichtige Chip-Patente vor Gericht.',changes:[2,-5,3,2,2,-45],minimum:[1,-2,1,1,1,-25]},
   7:{title:'Weltweiter Wirtschaftsboom',description:'Ein unerwartet starker globaler Wirtschaftsaufschwung setzt ein.',changes:[20,25,22,18,15,30],minimum:[8,10,9,7,6,12]},
   8:{title:'Globaler Börsencrash',description:'Ein schwerer Börsencrash erfasst alle wichtigen Märkte weltweit.',changes:[-25,-30,-28,-22,-20,-35],minimum:[-10,-12,-11,-9,-8,-15]},
 };
