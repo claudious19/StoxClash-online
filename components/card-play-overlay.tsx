@@ -7,7 +7,7 @@ import {cardData,effectTextForViewer,type CardId} from '@/lib/game';
 import {guideImageUrl} from '@/lib/guide-images';
 
 type Played={card:CardId;player:string;playerId:string;choice?:string;auto?:boolean;time:number;summary?:string;impact?:string[]};
-const BANNER_MS=7000;
+const BANNER_MS=6500;
 
 // Banner für alle Spieler, sobald eine Karte gespielt oder ein Ereignis gezogen wird (gleicher Stil wie Wirtschaftsevents).
 export function CardPlayOverlay(){
