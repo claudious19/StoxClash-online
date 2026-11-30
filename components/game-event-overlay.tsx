@@ -2,7 +2,7 @@
 import {apiFetch} from '@/lib/local-api';
 
 import {useEffect, useRef, useState} from 'react';
-import {eventData} from '@/lib/game';
+import {companies,eventData} from '@/lib/game';
 import {EVENT_MESSAGE_MS,SPIN_MS,SpinnerWheel,spinTo} from '@/components/spinner-wheel';
 
 type EventState={lastSpin?:number;lastSpinAt?:number};
@@ -48,5 +48,5 @@ export function GameEventOverlay(){
 
   const event=notice?eventData[notice]:null;
   if(notice&&stage!=='message')return <div className="event-overlay event-turn event-spin" key="spin"><SpinnerWheel rotation={stage==='spin'?spinTo(notice):0} result={stage==='spin'?notice:undefined}/></div>;
-  return event&&<div className="event-overlay result event-turn" role="status" key="message" style={{animationDuration:`${EVENT_MESSAGE_MS}ms`}}><div className="event-overlay-card"><span>WIRTSCHAFTSEVENT · FELD {notice}</span><h2>{event.title}</h2><p>{event.description}</p><div className="event-impact">{event.changes.map((change,index)=><b key={index}>{['NVS','GOOGL','MBG','RHM','NESN','NVDA'][index]} {change>0?'+':''}{change} %</b>)}</div></div></div>;
+  return event&&<div className="event-overlay result event-turn" role="status" key="message" style={{animationDuration:`${EVENT_MESSAGE_MS}ms`}}><div className="event-overlay-card"><span>WIRTSCHAFTSEVENT · FELD {notice}</span><h2>{event.title}</h2><p>{event.description}</p><div className="event-impact">{event.changes.map((change,index)=><b key={index}>{companies[index][0]} {change>0?'+':''}{change} %</b>)}</div></div></div>;
 }

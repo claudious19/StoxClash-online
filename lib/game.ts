@@ -1,14 +1,14 @@
 const withBase=(path:string)=>(process.env.NEXT_PUBLIC_BASE_PATH||'')+path;
 export const companies = [
-  ['NVS','Novartis'],['GOOGL','Alphabet'],['MBG','Mercedes-Benz Group'],['RHM','Rheinmetall'],['NESN','Nestlé'],['NVDA','NVIDIA']
+  ['HLQ','Heilquell'],['FGLX','Fragolux'],['KRST','Karrosta'],['SDRN','Schildorn'],['ALMB','Almbissa'],['TKTA','Taktora']
 ] as const;
 export const eventData: Record<number,{title:string;description:string;changes:number[]; minimum:number[]}> = {
-  1:{title:'Pharma-Skandal bei Novartis',description:'Ein schwerwiegender Medikamentenskandal bei Novartis wurde aufgedeckt.',changes:[-35,2,3,2,-5,4],minimum:[-15,1,1,1,-2,2]},
-  2:{title:'Datenschutzskandal bei Alphabet',description:'Ein massiver Datenschutzverstoss bei Google wurde bekannt.',changes:[3,-30,2,3,2,-8],minimum:[1,-12,1,1,1,-3]},
-  3:{title:'Emissionsskandal bei Mercedes-Benz',description:'Ein neuer Abgasskandal bei Mercedes-Benz wurde enthüllt.',changes:[2,3,-28,-5,2,4],minimum:[1,1,-10,-2,1,2]},
-  4:{title:'Rüstungsexport-Stopp für Rheinmetall',description:'Die Bundesregierung stoppt alle Rüstungsexporte von Rheinmetall.',changes:[2,3,-3,-40,2,4],minimum:[1,1,-1,-20,1,2]},
-  5:{title:'Lebensmittelskandal bei Nestlé',description:'Ein gravierender Lebensmittelskandal bei Nestlé wurde publik.',changes:[-3,3,2,3,-25,4],minimum:[-1,1,1,1,-10,2]},
-  6:{title:'Chip-Design-Patentverlust bei NVIDIA',description:'NVIDIA verliert wichtige Chip-Design-Patente vor Gericht.',changes:[2,-5,3,2,2,-45],minimum:[1,-2,1,1,1,-25]},
+  1:{title:'Pharma-Skandal bei Heilquell',description:'Ein schwerwiegender Medikamentenskandal bei Heilquell wurde aufgedeckt.',changes:[-35,2,3,2,-5,4],minimum:[-15,1,1,1,-2,2]},
+  2:{title:'Datenschutzskandal bei Fragolux',description:'Ein massiver Datenschutzverstoss bei Fragolux wurde bekannt.',changes:[3,-30,2,3,2,-8],minimum:[1,-12,1,1,1,-3]},
+  3:{title:'Emissionsskandal bei Karrosta',description:'Ein neuer Abgasskandal bei Karrosta wurde enthüllt.',changes:[2,3,-28,-5,2,4],minimum:[1,1,-10,-2,1,2]},
+  4:{title:'Rüstungsexport-Stopp für Schildorn',description:'Die Regierung stoppt alle Rüstungsexporte von Schildorn.',changes:[2,3,-3,-40,2,4],minimum:[1,1,-1,-20,1,2]},
+  5:{title:'Lebensmittelskandal bei Almbissa',description:'Ein gravierender Lebensmittelskandal bei Almbissa wurde publik.',changes:[-3,3,2,3,-25,4],minimum:[-1,1,1,1,-10,2]},
+  6:{title:'Patentverlust bei Taktora',description:'Taktora verliert wichtige Chip-Patente vor Gericht.',changes:[2,-5,3,2,2,-45],minimum:[1,-2,1,1,1,-25]},
   7:{title:'Weltweiter Wirtschaftsboom',description:'Ein unerwartet starker globaler Wirtschaftsaufschwung setzt ein.',changes:[20,25,22,18,15,30],minimum:[8,10,9,7,6,12]},
   8:{title:'Globaler Börsencrash',description:'Ein schwerer Börsencrash erfasst alle wichtigen Märkte weltweit.',changes:[-25,-30,-28,-22,-20,-35],minimum:[-10,-12,-11,-9,-8,-15]},
 };
