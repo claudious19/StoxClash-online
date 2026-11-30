@@ -46,8 +46,8 @@ Danach `http://localhost:3000` öffnen. Lokal wird gegen die echte Datenbank ges
    ```powershell
    npx -y firebase-tools@latest deploy --only database --project stoxclash
    ```
-3. **GitHub → Settings → Pages → Source:** „GitHub Actions“ wählen. Jeder Push auf `main` oder
-   `firebase-github-pages` veröffentlicht die Seite neu (`.github/workflows/deploy-pages.yml`).
+3. **GitHub → Settings → Pages → Source:** „GitHub Actions“ wählen. Jeder Push auf `main`
+   veröffentlicht die Seite neu (`.github/workflows/deploy-pages.yml`).
 
 ## Grenzen des Schummelschutzes
 
