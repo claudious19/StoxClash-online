@@ -11,7 +11,7 @@ const segments=sizes.map((size,index)=>{
 
 // Ablauf bei einem Event: 3,6 s drehen, kurz stehen bleiben, danach die Meldung.
 export const SPIN_MS=4300;
-export const EVENT_MESSAGE_MS=4500;
+export const EVENT_MESSAGE_MS=4000;
 // Drehung von 0° aus, mit der das Feld unter dem Zeiger landet.
 export const spinTo=(number:number)=>1440+360-segments[number-1].center;
 
