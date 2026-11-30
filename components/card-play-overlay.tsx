@@ -3,7 +3,8 @@ import {apiFetch} from '@/lib/local-api';
 
 import {useEffect,useRef,useState} from 'react';
 import {EVENT_MESSAGE_MS,SPIN_MS} from '@/components/spinner-wheel';
-import {cardData,cardImageUrl,effectTextForViewer,type CardId} from '@/lib/game';
+import {cardData,effectTextForViewer,type CardId} from '@/lib/game';
+import {guideImageUrl} from '@/lib/guide-images';
 
 type Played={card:CardId;player:string;playerId:string;choice?:string;auto?:boolean;time:number;summary?:string;impact?:string[]};
 const BANNER_MS=7000;
@@ -19,7 +20,7 @@ export function CardPlayOverlay(){
   const drawnEvent=played.auto&&card.category==='Ereignis';
   const heading=drawnEvent?`${isMe?'Du hast':`${played.player} hat`} die Karte gezogen`:`${isMe?'Du spielst':`${played.player} spielt`} ${card.title}`;
   return <div className="event-overlay result card-banner" role="status" key={played.time} style={{animationDuration:`${BANNER_MS}ms`}}><div className={`event-overlay-card card-banner-card ${card.category==='Ereignis'?'is-event':''}`}>
-    <img className="card-banner-art" src={cardImageUrl(played.card)} alt={card.title}/>
+    <img className="card-banner-art" src={guideImageUrl(played.card)} alt={card.title}/>
     <div className="card-banner-copy"><span>{drawnEvent?`EREIGNISKARTE · ${card.title.toUpperCase()}`:`KARTE AUSGESPIELT · ${card.category.toUpperCase()}`}</span><h2>{heading}</h2>{choice&&<small className="card-banner-choice">Gewählt: {choice.split(':')[0]}</small>}<p>{description}</p>{played.impact?.length?<div className="event-impact">{played.impact.map((item,index)=><b key={index}>{item}</b>)}</div>:null}</div>
   </div></div>;
 }

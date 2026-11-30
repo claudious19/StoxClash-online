@@ -1,10 +1,11 @@
-import {drawCards,penaltyCards,type CardId} from '@/lib/game';
+import {cardImageUrl,drawCards,penaltyCards,type CardId} from '@/lib/game';
 import {withBase} from '@/lib/base-path';
 
-// Verkleinerte Kartenbilder (480 px) nur für die Anleitung; die Originale bleiben im Spiel.
-export const guideImageUrl=(card:CardId)=>withBase(`/guide-cards/${card}.webp`);
-
 const cards=[...drawCards,...penaltyCards];
+
+// Verkleinerte Kartenbilder (640 px) für Anleitung und Partie. Alte Karten ohne Kopie nutzen das Original.
+export const guideImageUrl=(card:CardId)=>cards.includes(card)?withBase(`/guide-cards/${card}.webp`):cardImageUrl(card);
+
 let loaded:HTMLImageElement[]=[];
 
 // Lädt die Bilder im Hintergrund, sobald die Seite fertig und der Browser frei ist.

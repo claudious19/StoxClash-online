@@ -23,7 +23,7 @@ export default function Home(){
  useEffect(()=>{if(!game?.started||game.finished)return;const id=setInterval(()=>setNow(Date.now()),200);return()=>clearInterval(id)},[game?.started,game?.finished]);
  useEffect(()=>{if(game?.started)setQty('' as unknown as number)},[game?.started,game?.turn]);
  useEffect(()=>{if(!game?.lastSpin)return;const centers=[0,52.5,105,157.5,210,262.5,300,322.5];setRotation(prev=>prev+1440+((360-centers[game.lastSpin!-1]-(prev%360)+360)%360))},[game?.lastSpinAt]);
- useEffect(()=>game||token?undefined:preloadGuideImages(),[!game,!token]);
+ useEffect(preloadGuideImages,[]);
  const me=game?.players.find(p=>p.id===game.me),turn=game?.players[game.turn],host=game?.host===game?.me,active=game?.isMyTurn===true,secondsLeft=game?.turnEndsAt?Math.max(0,Math.ceil((game.turnEndsAt-now)/1000)):null,urgent=active&&secondsLeft!==null&&secondsLeft<=3,holdings=me?.holdings.reduce((a,q,i)=>a+q*(game?.stocks[i].price||0),0)||0;
  const available=game?availableShares(game,stock):0;
  const maxBuy=game&&me&&game.round>=(me.buyBlockedUntil||0)?maxBuyableShares(me.cash,game.stocks[stock].price,available,me.nextOrderBonus):0;
