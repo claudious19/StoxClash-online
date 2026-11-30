@@ -24,10 +24,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # Liefert den Pfad passend zur Adresse: leer bei eigener Domain, sonst /StoxClash-online.
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
         env:
-          NEXT_PUBLIC_BASE_PATH: /StoxClash-online
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

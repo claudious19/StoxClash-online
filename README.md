@@ -3,7 +3,7 @@
 Das digitale Börsenspiel mit Game-PIN. Es läuft ohne eigenen Server:
 
 - **Frontend:** Next.js als statischer Export, gehostet auf GitHub Pages
-  (`https://claudious19.github.io/StoxClash-online/`).
+  (`https://stoxclash.alfalock.ch/`).
 - **Daten:** Firebase Realtime Database im Projekt `stoxclash`.
 - **Anmeldung:** Firebase Authentication, immer anonym (keine Konten nötig).
 - **Spiellogik:** `lib/game.ts`, läuft im Browser.

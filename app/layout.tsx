@@ -10,7 +10,7 @@ import { PendingActionOverlay } from "@/components/pending-action-overlay";
 import { SurrenderOverlay } from "@/components/surrender-overlay";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://claudious19.github.io"),
+  metadataBase: new URL("https://stoxclash.alfalock.ch"),
   title: "Stox Clash Online",
   description: "Das digitale Börsenspiel mit Game-PIN, Markt und gemeinsamer Buchhaltung.",
   icons: {
