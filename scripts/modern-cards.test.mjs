@@ -16,9 +16,9 @@ function noEvents(run){const previous=Math.random;Math.random=()=>.99;try{run()}
 test('18 moderne Zusatzkarten und vollständige Bilddateien',()=>{
   assert.equal(drawCards.length-marketCards.length,18);
   for(const card of [...drawCards,...penaltyCards]){
-    const data=cardData[card],path=['Markt','Strafe'].includes(data.category)?`public/cards/${data.image}.webp`:`public/extra-cards/${data.image}`;
+    const data=cardData[card],path=`public/extra-cards/${data.image}`;
     assert.ok(existsSync(path),path);
-    if(!['Markt','Strafe'].includes(data.category))assert.ok(data.image.startsWith('Modern/'));
+    assert.ok(data.image.startsWith('Modern/'));
   }
 });
 test('Insider zeigt nur dem Besitzer Karten und verändert die nächste Ziehung',()=>{
