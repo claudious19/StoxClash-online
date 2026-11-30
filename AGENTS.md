@@ -3,9 +3,14 @@
 ## Wie dieses Projekt entwickelt wird
 
 Der Code wird lokal entwickelt (mit Codex oder Claude), getestet, committet und auf
-GitHub gepusht (`origin/main`). GitHub `main` ist die Quelle für den Code.
+GitHub gepusht. Es gibt zwei getrennte Branches:
 
-- Vor jeder Arbeit: `git pull --ff-only origin main`.
+- `sites` (dieser Branch): Version für ChatGPT Sites (Cloudflare Worker + D1).
+- `main`: Version für GitHub Pages (Firebase). Jeder Push dorthin veröffentlicht sie.
+
+Die Branches nie ineinander mergen. Änderungen per Cherry-Pick oder einzeln übertragen.
+
+- Vor jeder Arbeit: `git pull --ff-only origin sites`.
 - Nach abgeschlossener Arbeit: committen und pushen, bevor ein anderes Werkzeug
   weiterarbeitet. Nie gleichzeitig mit einem anderen Werkzeug im selben Ordner arbeiten.
 
