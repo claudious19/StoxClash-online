@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {SpinnerWheel} from '@/components/spinner-wheel';
 import {guideImageUrl,preloadGuideImages} from '@/lib/guide-images';
 import {EVENT_CHANCE_PER_TURN,TURN_DURATION_MS,actionCards,bonusCards,cardData,companies,dualCards,eventCards,eventData,marketCards,penaltyCards,type CardId} from '@/lib/game';
 
@@ -75,7 +76,7 @@ function Events(){
   return <section id="events" className="g-section"><h2>Wirtschaftsevents</h2>
     <div className="g-facts"><div><strong>{EVENT_CHANCE_PER_TURN*100} %</strong><span>Chance bei jedem Zugwechsel</span></div><div><strong>1–6</strong><span>Skandale, je {oneDecimal(52.5/3.6)} %</span></div><div><strong>7, 8</strong><span>Boom und Crash, je {oneDecimal(22.5/3.6)} %</span></div></div>
     <div className="g-panel g-event">
-      <div><div className="spinnerwrap"><div className="spinnerpointer" aria-hidden="true"/><div className="spinnerwheel" style={{transform:`rotate(${rotation}deg)`}} aria-hidden="true">{wheelCenters.map((_,index)=><span className={`wheelnumber w${index+1}`} key={index}>{index+1}</span>)}<span className="wheelhub">S</span></div></div>
+      <div><SpinnerWheel rotation={rotation} result={spin}/>
       <div className="g-numbers" role="group" aria-label="Event wählen">{wheelCenters.map((_,index)=><button type="button" key={index} aria-label={`Event ${index+1}: ${eventData[index+1].title}`} aria-pressed={spin===index+1} onClick={()=>pick(index+1)}>{index+1}</button>)}</div></div>
       <div aria-live="polite"><h3>{event.title}</h3><ul className="g-changes">{companies.map(([symbol,name],index)=>{const change=event.changes[index];return <li key={symbol}><span title={name}>{symbol}</span><div><i className={change<0?'down':'up'} style={{width:`${Math.abs(change)/45*50}%`}}/></div><b>{change>0?'+':'−'}{Math.abs(change)} %</b></li>})}</ul><p className="g-note">Bei tiefen Kursen gilt ein Mindestbetrag in Dollar.</p></div>
     </div>
