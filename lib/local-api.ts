@@ -8,7 +8,7 @@
  * Datenmodell:  /games/{pin} = { meta: {revision, updatedAt, started, finished, players},
  *                                members: {uid: true}, state: verschleierter Spielstand }
  */
-import {ref,onValue,runTransaction,type Unsubscribe} from 'firebase/database';
+import {ref,onValue,onDisconnect,runTransaction,type Unsubscribe} from 'firebase/database';
 import {fresh,publicGame,act,type Game} from './game';
 import {firebase,ready} from './firebase';
 import {encode,decode} from './obfuscate';
@@ -51,7 +51,11 @@ function watchGame(pin:string,uid:string):Watch{
   let resolve!:()=>void;
   const current:Watch={pin,uid,stop:()=>{},loaded:new Promise<void>(r=>{resolve=r}),node:null};
   current.stop=onValue(ref(firebase().db,'games/'+pin),snap=>{
-    current.node=snap.val() as GameNode|null;current.error=undefined;resolve();
+    const value=snap.val() as GameNode|null;
+    // Wurde die beendete Partie schon gelöscht (oder die PIN neu vergeben), bleibt hier das Ergebnis stehen.
+    if(current.node?.meta.finished&&!value?.meta.finished){current.release?.();current.release=undefined;return}
+    current.node=value;current.error=undefined;resolve();
+    if(value?.meta.finished&&value.members?.[uid])deleteOnDisconnect(pin);
     if(!current.release&&current.node?.members?.[uid])current.release=claim(pin,uid,()=>{
       kicked.add(pin);current.release=undefined;if(watch===current)stopWatch();
     });
@@ -61,6 +65,22 @@ function watchGame(pin:string,uid:string):Watch{
   });
   watch=current;
   return current;
+}
+
+/** Schliessen alle den Tab vor Ablauf der Frist, löscht Firebase die beendete Partie beim Verbindungsende. */
+const armed=new Set<string>();
+function deleteOnDisconnect(pin:string){
+  if(armed.has(pin))return;
+  armed.add(pin);
+  onDisconnect(ref(firebase().db,'games/'+pin)).remove().catch(()=>{armed.delete(pin)});
+}
+
+/** Löscht eine beendete Partie. Die Security Rules erlauben das nur Mitgliedern und nur nach Spielende. */
+async function cleanup(pin:string){
+  try{await runTransaction(ref(firebase().db,'games/'+pin),(current:GameNode|null)=>current===null||current.meta.finished?null:undefined,{applyLocally:false})}catch{}
+  if(armed.delete(pin))onDisconnect(ref(firebase().db,'games/'+pin)).cancel().catch(()=>{});
+  if(watch?.pin===pin)stopWatch();
+  return {deleted:true};
 }
 
 async function loadedGame(pin:string,uid:string){
@@ -111,6 +131,7 @@ async function postAction(body:Record<string,unknown>){
   const uid=await ready(),type=String(body.type||''),name=String(body.name||'').trim().slice(0,32),pin=String(body.pin||'').trim();
   if(type==='create')return createGame(name,Number(body.deck),uid);
   if(!/^\d{6}$/.test(pin))throw new ApiError('Sechsstellige PIN eingeben');
+  if(type==='cleanup')return cleanup(pin);
   const node=await loadedGame(pin,uid);
   if(type==='tick'){const game=decode(node.state,pin);if(tickNotDue(game))return {game:view(game,uid,node.meta.revision)}}
 
