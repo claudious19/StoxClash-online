@@ -1,12 +1,14 @@
 import { NextRequest,NextResponse } from 'next/server';
 import { env } from 'cloudflare:workers';
-import { fresh,publicGame,act, type Game } from '@/lib/game';
+import { CLEANUP_DELAY_MS,fresh,publicGame,act, type Game } from '@/lib/game';
 export const runtime='edge';
 export const dynamic='force-dynamic';
 const json=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store, max-age=0'}});
 function view(game:Game,token:string,revision:number){const result=publicGame(game,token);return {...result,revision,isMyTurn:game.started&&!game.finished&&game.players[game.turn]?.id===result.me};}
 const db=()=>{if(!env.DB)throw Error('Datenbank nicht verfügbar');return env.DB};
 const error=(message:string,status=400)=>json({error:message},status);
+// Räumt beendete Partien auf, deren Spieler den Tab vor Ablauf der Frist geschlossen haben.
+async function sweep(){try{await db().prepare("DELETE FROM games WHERE json_extract(state,'$.finished') = 1 AND updated_at < ?").bind(Date.now()-CLEANUP_DELAY_MS).run()}catch{}}
 async function row(pin:string){return db().prepare('SELECT state, revision FROM games WHERE pin = ?').bind(pin).first<{state:string;revision:number}>()}
 export async function GET(req:NextRequest){try{const pin=req.nextUrl.searchParams.get('pin')||'',token=req.nextUrl.searchParams.get('token')||'';const found=await row(pin);if(!found)return error('Spiel nicht gefunden',404);return json(view(JSON.parse(found.state),token,found.revision));}catch(e){return error(e instanceof Error?e.message:'Fehler')}}
 export async function POST(req:NextRequest){
@@ -16,12 +18,20 @@ export async function POST(req:NextRequest){
     if(type==='create'){
       if(!name) return error('Name eingeben');
       const deck=Number(body.deck);if(!Number.isInteger(deck)||deck<6||deck>500)return error('Stapelgrösse 6 bis 500');
+      await sweep();
       for(let attempt=0;attempt<10;attempt++){
         const generated=String(Math.floor(100000+Math.random()*900000)),secret=crypto.randomUUID(),game=fresh(generated,name,secret,deck);
         try{await db().prepare('INSERT INTO games (pin,state,revision,updated_at) VALUES (?,?,0,?)').bind(generated,JSON.stringify(game),Date.now()).run();return json({game:view(game,secret,0),token:secret});}catch{continue}
       }return error('PIN konnte nicht erstellt werden',503);
     }
     if(!/^\d{6}$/.test(pin))return error('Sechsstellige PIN eingeben');
+    if(type==='cleanup'){
+      const found=await row(pin);if(!found)return json({deleted:true});
+      const game=JSON.parse(found.state) as Game;
+      if(!game.finished||!game.players.some(p=>p.token===token))return error('Partie kann nicht gelöscht werden',403);
+      await db().prepare("DELETE FROM games WHERE pin = ? AND json_extract(state,'$.finished') = 1").bind(pin).run();
+      return json({deleted:true});
+    }
     for(let attempt=0;attempt<5;attempt++){
       const found=await row(pin);if(!found)return error('Spiel nicht gefunden',404);
       const game=JSON.parse(found.state) as Game;let secret=token;
