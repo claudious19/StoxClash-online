@@ -77,7 +77,12 @@ function deleteOnDisconnect(pin:string){
 
 /** Löscht eine beendete Partie. Die Security Rules erlauben das nur Mitgliedern und nur nach Spielende. */
 async function cleanup(pin:string){
-  try{await runTransaction(ref(firebase().db,'games/'+pin),(current:GameNode|null)=>current===null||current.meta.finished?null:undefined,{applyLocally:false})}catch{}
+  try{
+    const result=await runTransaction(ref(firebase().db,'games/'+pin),(current:GameNode|null)=>current===null||current.meta.finished?null:undefined,{applyLocally:false});
+    if(!result.committed)return {deleted:false};
+  }catch{
+    // Abgelehnt heisst meist: ein anderer war schneller und die Partie ist schon weg.
+  }
   if(armed.delete(pin))onDisconnect(ref(firebase().db,'games/'+pin)).cancel().catch(()=>{});
   if(watch?.pin===pin)stopWatch();
   return {deleted:true};
@@ -95,7 +100,9 @@ async function loadedGame(pin:string,uid:string){
 async function getGame(pin:string){
   const uid=await ready();
   if(!/^\d{6}$/.test(pin))throw new ApiError('Spiel nicht gefunden',404);
-  const node=await loadedGame(pin,uid);
+  const node=await loadedGame(pin,uid).catch(error=>{
+    throw error instanceof ApiError&&error.status===404?new ApiError('Diese Partie ist beendet.',404):error;
+  });
   return view(decode(node.state,pin),uid,node.meta.revision);
 }
 
