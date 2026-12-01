@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {SpinnerWheel} from '@/components/spinner-wheel';
 import {guideImageUrl,preloadGuideImages} from '@/lib/guide-images';
 import {withBase} from '@/lib/base-path';
-import {EVENT_CHANCE_PER_TURN,TURN_DURATION_MS,actionCards,bonusCards,cardData,companies,dualCards,eventCards,eventData,marketCards,penaltyCards,type CardId} from '@/lib/game';
+import {CARTEL_SHARE,EVENT_CHANCE_PER_TURN,HAND_LIMIT,TURN_DURATION_MS,actionCards,bonusCards,cardData,companies,dualCards,eventCards,eventData,marketCards,penaltyCards,type CardId} from '@/lib/game';
 
 const groups:{id:string;label:string;when:string;cards:CardId[]}[]=[
   {id:'markt',label:'Markt',when:'Aus der Hand spielen',cards:marketCards},
@@ -11,7 +11,7 @@ const groups:{id:string;label:string;when:string;cards:CardId[]}[]=[
   {id:'bonus',label:'Bonus',when:'Aus der Hand spielen',cards:bonusCards},
   {id:'dual',label:'Dual',when:'Aus der Hand spielen, einen Effekt wählen',cards:dualCards},
   {id:'ereignis',label:'Ereignis',when:'Wirkt sofort beim Ziehen',cards:eventCards},
-  {id:'strafe',label:'Strafe',when:'Zufällig, wenn du 50 % einer Firma überschreitest',cards:penaltyCards},
+  {id:'strafe',label:'Strafe',when:'Zufällig gezogen, wenn du eine Regel verletzt',cards:penaltyCards},
 ];
 // Kurzform der Karteneffekte, passend zu act() in lib/game.ts. Fehlt eine Karte, erscheint ihr Kartentext.
 type Effect={value:string;name?:string;text:string;tone?:'up'|'down'};
@@ -50,7 +50,7 @@ const wheelCenters=[0,52.5,105,157.5,210,262.5,300,322.5];
 // Bewusst ohne toLocaleString: Server und Browser liefern für de-CH verschiedene Apostrophe.
 const usd=(n:number)=>'$'+String(n).replace(/\B(?=(\d{3})+$)/g,'’');
 const oneDecimal=(n:number)=>String(Math.round(n*10)/10);
-const jumps=[['ziel','Ziel'],['zug','Spielzug'],['markt','Markt'],['karten','Karten'],['events','Events'],['ende','Spielende']];
+const jumps=[['ziel','Ziel'],['zug','Spielzug'],['markt','Markt'],['strafen','Strafen'],['karten','Karten'],['events','Events'],['ende','Spielende']];
 
 function Goal(){
   const [sold,setSold]=useState(false);
@@ -92,6 +92,19 @@ function Market(){
   </section>;
 }
 
+function Penalties(){
+  const bar=(label:string,share:number,limit:number)=><div className="g-rule-bar" key={label}><span>{label}</span><div><i style={{width:`${share}%`}}/><em style={{left:`${limit}%`}}/></div><b>{share}&nbsp;%</b></div>;
+  return <section id="strafen" className="g-section"><h2>Dafür gibt es eine Strafkarte</h2>
+    <ul className="g-rules">
+      <li><h3>Übermacht</h3><div className="g-rule-art" aria-hidden="true">{bar('CHIP',57,50)}</div><b className="g-rule-limit">Über 50&nbsp;% an einer Firma</b><p>Nur beim Überschreiten</p></li>
+      <li><h3>Anti-Kartell-Regel</h3><div className="g-rule-art" aria-hidden="true">{bar('MEDI',43,CARTEL_SHARE*100)}{bar('AUTO',43,CARTEL_SHARE*100)}</div><b className="g-rule-limit">Über {CARTEL_SHARE*100}&nbsp;% an zwei Firmen</b><p>Sobald die zweite dazukommt</p></li>
+      <li><h3>Verschleppung</h3><div className="g-rule-art g-rule-hand" aria-hidden="true">{Array.from({length:HAND_LIMIT+1},(_,index)=><i key={index} className={index>=HAND_LIMIT?'over':''}/>)}</div><b className="g-rule-limit">Über {HAND_LIMIT} Karten am Zugende</b><p>Im letzten Zug ohne Folgen</p></li>
+      <li><h3>Daytrading</h3><div className="g-rule-art g-rule-flow" aria-hidden="true"><span>Kauf</span><span>Verkauf</span><span className="over">Kauf</span></div><b className="g-rule-limit">Zweimal hin und her wechseln</b><p>Gleiche Firma, gleicher Zug</p></li>
+    </ul>
+    <p className="g-note">Anti-Kartell, Verschleppung und Daytrading zusammen: höchstens eine Strafe pro Zug.</p>
+  </section>;
+}
+
 function Cards(){
   const [active,setActive]=useState(groups[0].id),group=groups.find(item=>item.id===active)!;
   return <section id="karten" className="g-section"><h2>Die Karten</h2>
@@ -124,6 +137,6 @@ export function Guide(){
   useEffect(preloadGuideImages,[]);
   return <main className="app guide"><header className="topbar"><a className="brand" href={withBase('/')}><img className="brandmark" src={withBase('/logo-mark.png')} alt=""/><span>STOX <strong>CLASH</strong></span></a><a className="g-back" href={withBase('/')}>Zur Startseite</a></header>
     <div className="g-page"><h1>So spielst du Stox Clash</h1><nav className="g-nav" aria-label="Abschnitte">{jumps.map(([id,label])=><a key={id} href={`#${id}`}>{label}</a>)}</nav>
-    <Goal/><Turn/><Market/><Cards/><Events/><Finish/>
+    <Goal/><Turn/><Market/><Penalties/><Cards/><Events/><Finish/>
     <a className="g-start" href={withBase('/')}>Partie eröffnen oder beitreten</a></div></main>;
 }
