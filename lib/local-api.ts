@@ -24,6 +24,23 @@ const KICKED='Diese Partie ist jetzt in einem anderen Tab oder Gerät geöffnet'
 const kicked=new Set<string>();
 let watch:Watch|null=null;
 
+/*
+ * Versteckter Testbefehl für die Browser-Konsole: stox.deck = 2 setzt die Stapelgrösse der nächsten
+ * Partien, die dieser Tab erstellt (auch unter dem Minimum von 6). stox.deck = null oder Neuladen hebt es auf.
+ */
+let deckOverride:number|null=null;
+if(typeof window!=='undefined'){
+  Object.defineProperty(window,'stox',{configurable:true,enumerable:false,value:Object.freeze({
+    get deck(){return deckOverride},
+    set deck(value:number|null){
+      if(value===null||value===undefined){deckOverride=null;console.info('Stapelgrösse: wieder wie im Formular');return}
+      const number=Number(value);
+      if(!Number.isInteger(number)||number<1||number>500){console.warn('Stapelgrösse: ganze Zahl von 1 bis 500, oder null zum Aufheben');return}
+      deckOverride=number;console.info(`Stapelgrösse für neue Partien: ${number} (gilt bis zum Neuladen)`);
+    },
+  })});
+}
+
 function view(game:Game,uid:string,revision:number){
   const result=publicGame(game,uid);
   return {...result,revision,isMyTurn:game.started&&!game.finished&&game.players[game.turn]?.id===result.me};
@@ -106,9 +123,10 @@ async function getGame(pin:string){
   return view(decode(node.state,pin),uid,node.meta.revision);
 }
 
-async function createGame(name:string,deck:number,uid:string){
+async function createGame(name:string,formDeck:number,uid:string){
   if(!name)throw new ApiError('Name eingeben');
-  if(!Number.isInteger(deck)||deck<6||deck>500)throw new ApiError('Stapelgrösse 6 bis 500');
+  const deck=deckOverride??formDeck;
+  if(deckOverride===null&&(!Number.isInteger(deck)||deck<6||deck>500))throw new ApiError('Stapelgrösse 6 bis 500');
   const {db}=firebase();
   for(let attempt=0;attempt<10;attempt++){
     const pin=String(Math.floor(100000+Math.random()*900000)),game=fresh(pin,name,uid,deck);
